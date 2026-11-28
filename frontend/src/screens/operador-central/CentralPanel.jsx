@@ -591,7 +591,7 @@ function MonitoreoPanel({ token }) {
       {/* Mini stats de asistencia */}
       {stats && (
         <div className="metrics-grid metrics-grid--compact" style={{ display: "grid", gap: 8, marginBottom: 14 }}>
-          <MiniStat value={stats.presentes} label="Presentes"  color={T.accent}  />
+          <MiniStat value={(stats.presentes ?? 0) + (stats.tardios ?? 0)} label="Presentes"  color={T.accent}  />
           <MiniStat value={stats.tardios}   label="Tardíos"    color={T.yellow} />
           <MiniStat value={stats.faltantes} label="Faltantes"  color={T.red}    />
           <MiniStat value={stats.sinCobertura ?? 0} label="Sin cobertura" color={T.red} />

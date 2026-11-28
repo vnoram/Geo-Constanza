@@ -187,7 +187,7 @@ export function SupDashboard() {
       {/* ── KPIs de asistencia ───────────────────────────────────── */}
       <div className="metrics-grid sup-dashboard__kpis" style={{ display: "grid", gap: 10, marginBottom: 16 }}>
         <KPI label="Total Turnos" value={data.total}     sub="hoy"         accent={T.textSec} />
-        <KPI label="Presentes"    value={data.presentes} sub="en turno"    accent={T.accent}  />
+        <KPI label="Presentes"    value={(data.presentes ?? 0) + (data.tardios ?? 0)} sub="en turno" accent={T.accent}  />
         <KPI label="Tardíos"      value={data.tardios}   sub="con retraso" accent={T.yellow}  />
         <KPI label="Faltantes"    value={data.faltantes} sub="sin marcar"  accent={T.red}     />
         <KPI label="Por iniciar"  value={data.porIniciar ?? 0} sub="aún no empieza" accent={T.textSec} />
