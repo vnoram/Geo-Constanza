@@ -1471,8 +1471,8 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
   /* Al ampliar el contenido, la ficha ya no cabe fuera del mapa junto al menú. */
   .app-shell__main--operativo .g9-mapa-layout .admin-map-ficha {
     position: static;
-    width: 210px;
-    flex: 0 0 210px;
+    width: 340px;
+    flex: 0 0 340px;
   }
 }
 
@@ -1582,3 +1582,34 @@ button.gc-cifra:focus-visible { outline: 2px solid var(--gc-focus, #3E9A72); out
 .disp-tabla__sub td { background: rgba(5, 32, 28, 0.35); }
 .disp-tabla__vacio { text-align: center; color: #8fa8a0; padding: 24px !important; }
 .disp-tabla__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Ficha de instalación ampliada (sidebar del mapa) */
+.ficha-pila { display: flex; flex-direction: column; gap: 12px; }
+.ficha { background: var(--gc-card); border: 1px solid var(--gc-line); border-left: 3px solid var(--gc-line); border-radius: 10px; padding: 18px; width: 100%; box-sizing: border-box; color: var(--gc-text-2); }
+.ficha__cab { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.ficha__nombre { font-size: 17px; font-weight: 700; color: var(--gc-text); line-height: 1.25; }
+.ficha__lugar { font-size: 13px; margin-top: 4px; color: var(--gc-text-3); }
+.ficha__cerrar { background: none; border: 0; color: var(--gc-text-3); cursor: pointer; padding: 2px; line-height: 0; border-radius: 6px; }
+.ficha__cerrar:hover { color: var(--gc-text); }
+.ficha__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ficha__chip { font-size: 11px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--gc-line); color: var(--gc-text-2); }
+.ficha__chip--ambar { color: #f0a74a; border-color: #c98a3a; background: rgba(240,167,74,0.1); }
+.ficha__cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 4px; }
+.ficha__cifras > div { background: rgba(255,255,255,0.04); border: 1px solid transparent; border-radius: 8px; padding: 8px 10px; }
+.ficha__cifras b { display: block; font: 600 20px ui-monospace, monospace; color: var(--gc-text); }
+.ficha__cifras small { font-size: 11px; color: var(--gc-text-3); }
+.ficha__cifras .ficha__cifra--ambar { border-color: #c98a3a; }
+.ficha__cifras .ficha__cifra--ambar b { color: #f0a74a; }
+.ficha__titulo { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--gc-text-3); font-weight: 600; margin: 16px 0 8px; }
+.ficha__titulo--primero { margin-top: 0; }
+.ficha__fila { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; font: inherit; color: inherit; background: rgba(255,255,255,0.04); border: 0; border-left: 3px solid var(--gc-line); border-radius: 8px; padding: 9px 12px; margin-bottom: 6px; }
+.ficha__fila--sup { border-left-color: #b49cf0; }
+.ficha__fila--btn { cursor: pointer; }
+.ficha__fila--btn:hover { background: rgba(255,255,255,0.08); }
+.ficha__fila-main { flex: 1; min-width: 0; }
+.ficha__fila-main b { display: block; font-size: 14px; color: var(--gc-text); font-weight: 600; }
+.ficha__fila-main small { font-size: 12px; color: var(--gc-text-3); }
+.ficha__estado { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ficha__nota { font-size: 12px; margin-top: 10px; color: var(--gc-text-3); }
+.ficha__nota--ambar { color: #f0a74a; }
+.ficha__mas { background: none; border: 0; font: inherit; font-size: 12px; color: #B39BE0; cursor: pointer; padding: 6px 2px; }

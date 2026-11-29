@@ -64,8 +64,8 @@
 /* Ficha de la instalación seleccionada (fuera del mapa). Por defecto va antes de la leyenda; con pantalla
    ancha usa el espacio libre a la izquierda de la leyenda, entre el menú y el contenido. */
 .g9-mapa-layout .admin-map-ficha {
-  flex: 0 0 240px;
-  max-height: 580px;
+  flex: 0 0 340px;
+  max-height: 680px;
   overflow-y: auto;
 }
 
@@ -78,7 +78,7 @@
     position: absolute;
     top: 0;
     right: calc(100% + 12px);
-    width: 210px;
+    width: 340px;
     flex: none;
   }
 }
@@ -252,4 +252,9 @@
 .gc-novedad-acceso:hover,
 .gc-novedad-acceso:focus-visible {
   background: rgba(122, 78, 191, 0.16) !important;
+}
+
+/* Con la ficha abierta, en pantallas medianas la leyenda cede el sitio para que el mapa no baje de fila. */
+@media (max-width: 1599px) {
+  .g9-mapa-layout:has(.admin-map-ficha) .admin-map-legend { display: none !important; }
 }

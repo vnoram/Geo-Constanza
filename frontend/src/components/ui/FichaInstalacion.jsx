@@ -1,13 +1,9 @@
 import { useEffect, useState } from "react";
 import { T } from "../../theme/theme";
+import { Icon } from "./Icon";
 import { API_URL as API_BASE } from "../../config/api";
 import { ESTADO_TURNO, COLOR_URGENCIA, horaChile } from "../../utils/fichaInstalacion";
 
-const titulo = { fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em", color: T.textMut, margin: "12px 0 4px" };
-const tarjeta = (color) => ({
-  background: T.bgCard, border: `1px solid ${T.border}`, ...(color ? { borderLeft: `3px solid ${color}` } : {}),
-  borderRadius: 8, padding: "10px 12px", fontSize: 12, color: T.textSec, width: "100%", boxSizing: "border-box",
-});
 const fechaCorta = (iso) => new Date(iso).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" });
 const ESTADO_NOVEDAD = { abierta: "Abierta", en_atencion: "En atención", escalada: "Escalada" };
 
@@ -32,7 +28,7 @@ export function PanelInstalacion({ inst, color, token, onCerrar, onAbrirNovedad 
   const data = listo ? estado.data : null;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <div className="ficha-pila">
       <FichaInstalacion inst={inst} color={color} data={data} cargando={!listo} error={listo && estado.error} onCerrar={onCerrar} />
       {data && <NovedadesInstalacion nov={data.novedades_abiertas} onAbrir={onAbrirNovedad} />}
     </div>
@@ -40,40 +36,62 @@ export function PanelInstalacion({ inst, color, token, onCerrar, onAbrirNovedad 
 }
 
 function FichaInstalacion({ inst, color, data, cargando, error, onCerrar }) {
-  const datos = [inst.tipo_recinto, inst.nivel_criticidad && `Criticidad ${inst.nivel_criticidad}`, `Radio ${inst.radio_geofence_m ?? 100} m`].filter(Boolean).join(" · ");
   const lugar = [inst.direccion, inst.comuna].filter(Boolean).join(", ") || "—";
   const sups = data?.supervisores ?? [];
+  const turnos = data?.turnos_hoy ?? [];
+  const sinMarcar = turnos.filter((t) => t.estado === "faltante").length;
+  const nNov = data?.novedades_abiertas?.total ?? 0;
 
   return (
-    <section aria-label={`Ficha de ${inst.nombre}`} style={tarjeta(color)}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "flex-start" }}>
-        <b style={{ fontSize: 13, color: T.text }}>{inst.nombre}</b>
-        <button type="button" onClick={onCerrar} aria-label="Cerrar ficha"
-          style={{ background: "none", border: 0, color: T.textMut, cursor: "pointer", fontSize: 16, lineHeight: 1, padding: 0 }}>×</button>
+    <section aria-label={`Ficha de ${inst.nombre}`} className="ficha" style={{ borderLeftColor: color }}>
+      <div className="ficha__cab">
+        <div>
+          <div className="ficha__nombre">{inst.nombre}</div>
+          <div className="ficha__lugar">{lugar}</div>
+        </div>
+        <button type="button" onClick={onCerrar} aria-label="Cerrar ficha" className="ficha__cerrar"><Icon name="x" size={18} /></button>
       </div>
-      <div style={{ fontSize: 11, marginTop: 2 }}>{lugar}</div>
-      <div style={{ fontSize: 11, color, marginTop: 2 }}>{datos}</div>
+      <div className="ficha__chips">
+        {inst.tipo_recinto && <span className="ficha__chip" style={{ color, borderColor: color }}>{inst.tipo_recinto}</span>}
+        {inst.nivel_criticidad && <span className={`ficha__chip${inst.nivel_criticidad === "Alta" ? " ficha__chip--ambar" : ""}`}>Criticidad {inst.nivel_criticidad}</span>}
+        <span className="ficha__chip">Radio {inst.radio_geofence_m ?? 100} m</span>
+      </div>
 
-      {cargando && <div style={{ fontSize: 11, marginTop: 10 }}>Cargando ficha…</div>}
-      {error && <div style={{ color: T.yellow, fontSize: 11, marginTop: 10 }}>No se pudo cargar la ficha.</div>}
+      {cargando && <div className="ficha__nota">Cargando ficha…</div>}
+      {error && <div className="ficha__nota ficha__nota--ambar">No se pudo cargar la ficha.</div>}
 
       {data && (
         <>
-          <div style={titulo}>De turno hoy</div>
-          {data.turnos_hoy.length === 0
-            ? <div style={{ fontSize: 11 }}>Sin turnos programados</div>
-            : data.turnos_hoy.map((t) => {
+          <div className="ficha__cifras">
+            <div><b>{turnos.length}</b><small>Turnos hoy</small></div>
+            <div className={sinMarcar ? "ficha__cifra--ambar" : ""}><b>{sinMarcar}</b><small>Sin marcar</small></div>
+            <div className={nNov ? "ficha__cifra--ambar" : ""}><b>{nNov}</b><small>Novedades abiertas</small></div>
+          </div>
+
+          <h3 className="ficha__titulo">De turno hoy</h3>
+          {turnos.length === 0
+            ? <div className="ficha__nota">Sin turnos programados</div>
+            : turnos.map((t) => {
               const e = ESTADO_TURNO[t.estado] ?? ESTADO_TURNO.por_iniciar;
               return (
-                <div key={t.turno_id} style={{ fontSize: 11, margin: "3px 0" }}>
-                  <span style={{ color: e.color }}>●</span> {t.guardia} <span style={{ color: T.textMut }}>{t.hora_inicio}–{t.hora_fin}</span>
-                  <div style={{ color: e.color, fontSize: 10, marginLeft: 14 }}>{e.texto}{t.hora_entrada ? ` · entró ${horaChile(t.hora_entrada)}` : ""}</div>
+                <div key={t.turno_id} className="ficha__fila" style={{ borderLeftColor: e.color }}>
+                  <div className="ficha__fila-main">
+                    <b>{t.guardia}</b>
+                    <small>{t.hora_inicio} – {t.hora_fin}{t.hora_entrada ? ` · entró ${horaChile(t.hora_entrada)}` : ""}</small>
+                  </div>
+                  <span className="ficha__estado" style={{ color: e.color }}>{e.texto}</span>
                 </div>
               );
             })}
 
-          <div style={titulo}>Supervisión</div>
-          <div style={{ fontSize: 11 }}>{sups.length ? sups.join(", ") : "Sin supervisor asignado"}</div>
+          <h3 className="ficha__titulo">Supervisión</h3>
+          {sups.length
+            ? sups.map((n) => (
+              <div key={n} className="ficha__fila ficha__fila--sup">
+                <div className="ficha__fila-main"><b>{n}</b><small>Supervisor asignado</small></div>
+              </div>
+            ))
+            : <div className="ficha__nota">Sin supervisor asignado</div>}
         </>
       )}
     </section>
@@ -82,33 +100,29 @@ function FichaInstalacion({ inst, color, data, cargando, error, onCerrar }) {
 
 function NovedadesInstalacion({ nov, onAbrir }) {
   const restantes = nov.total - nov.ultimas.length;
-  const fila = { display: "flex", alignItems: "center", gap: 6, width: "100%", textAlign: "left", font: "inherit", fontSize: 11, color: T.textSec, background: "none", border: 0, borderRadius: 6, padding: "5px 4px" };
-
   return (
-    <section aria-label="Novedades abiertas de la instalación" style={tarjeta()}>
-      <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em", color: T.textMut, marginBottom: 4 }}>
-        Novedades abiertas · {nov.total}
-      </div>
-      {nov.total === 0 && <div style={{ fontSize: 11 }}>Ninguna</div>}
+    <section aria-label="Novedades abiertas de la instalación" className="ficha ficha--nov">
+      <h3 className="ficha__titulo ficha__titulo--primero">Novedades abiertas · {nov.total}</h3>
+      {nov.total === 0 && <div className="ficha__nota">Ninguna</div>}
       {nov.ultimas.map((n) => {
+        const color = COLOR_URGENCIA[n.urgencia] ?? T.textMut;
         const contenido = (
           <>
-            <span style={{ color: COLOR_URGENCIA[n.urgencia] ?? T.textMut }}>●</span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              #{n.numero} {n.tipo}
-              <span style={{ display: "block", fontSize: 10, color: T.textMut }}>{ESTADO_NOVEDAD[n.estado] ?? n.estado} · {fechaCorta(n.created_at)}</span>
-            </span>
-            {onAbrir && <span aria-hidden="true" style={{ color: T.focusText }}>›</span>}
+            <div className="ficha__fila-main">
+              <b>#{n.numero} {n.tipo}</b>
+              <small>{ESTADO_NOVEDAD[n.estado] ?? n.estado} · {fechaCorta(n.created_at)}</small>
+            </div>
+            {onAbrir && <Icon name="chevron-right" size={16} color={T.focusText} />}
           </>
         );
         return onAbrir
-          ? <button key={n.id} type="button" className="gc-novedad-acceso" onClick={() => onAbrir(n.id)} style={{ ...fila, cursor: "pointer" }}
+          ? <button key={n.id} type="button" className="ficha__fila ficha__fila--btn gc-novedad-acceso" style={{ borderLeftColor: color }} onClick={() => onAbrir(n.id)}
               aria-label={`Abrir novedad ${n.numero}: ${n.tipo}`}>{contenido}</button>
-          : <div key={n.id} style={fila}>{contenido}</div>;
+          : <div key={n.id} className="ficha__fila" style={{ borderLeftColor: color }}>{contenido}</div>;
       })}
       {restantes > 0 && (onAbrir
-        ? <button type="button" className="gc-novedad-acceso" onClick={() => onAbrir(null)} style={{ ...fila, cursor: "pointer", color: T.focusText }}>y {restantes} más · ver en Novedades ›</button>
-        : <div style={{ fontSize: 10, color: T.textMut, padding: "4px" }}>y {restantes} más</div>)}
+        ? <button type="button" className="ficha__mas gc-novedad-acceso" onClick={() => onAbrir(null)}>y {restantes} más · ver en Novedades ›</button>
+        : <div className="ficha__nota">y {restantes} más</div>)}
     </section>
   );
 }

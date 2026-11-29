@@ -175,7 +175,7 @@ const MapaInstalaciones = memo(function MapaInstalaciones({ token, ultimaUbicaci
         <span><span style={{ color: COLORES_ANILLO.amarillo }}>◯</span> Media</span>
         <span><span style={{ color: COLORES_ANILLO.sinmarcar }}>◌</span> GGSS sin marcar</span>
       </div>
-      <div style={{ position: "relative", flex: "1 1 320px", minWidth: 0 }}>
+      <div style={{ position: "relative", flex: "1 1 240px", minWidth: 0 }}>
         {cargando && (
           <div className="g9-mapa-carga"><Esqueleto filas={1} alto={240} /></div>
         )}
