@@ -4,10 +4,10 @@ import logo from "../../assets/logo.png";
 const RUMBOS = Array.from({ length: 12 }, (_, i) => i * 30);
 
 /** Toda la geometría comparte el centro (300, 300), incluido el emblema. */
-export function RadarLogin() {
+export function RadarLogin({ conectando = false }) {
   const barridoId = useId();
   return (
-    <figure className="gc-radar" aria-label="Geo Constanza">
+    <figure className={`gc-radar${conectando ? " gc-radar--conectando" : ""}`} aria-label="Geo Constanza">
       <svg className="gc-radar__svg" viewBox="0 0 600 600" aria-hidden="true" focusable="false">
         <defs>
           <linearGradient id={barridoId} x1="300" y1="300" x2="490" y2="130" gradientUnits="userSpaceOnUse">

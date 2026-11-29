@@ -8,3 +8,25 @@ export function Esqueleto({ filas = 3, alto = 14, gap = 12, ancho }) {
     </div>
   );
 }
+
+/** Esqueleto de pantalla completa: título, fila de indicadores y tarjetas, con la misma forma que el contenido real. */
+export function EsqueletoPagina({ indicadores = 4, tarjetas = 3, altoTarjeta = 92 }) {
+  return (
+    <div role="status" aria-label="Cargando" aria-busy="true" className="esqueleto-pagina">
+      <div className="esqueleto esqueleto-pagina__titulo" />
+      <div className="esqueleto esqueleto-pagina__sub" />
+      {indicadores > 0 && (
+        <div className="esqueleto-pagina__indicadores">
+          {Array.from({ length: indicadores }, (_, i) => (
+            <div key={i} className="esqueleto esqueleto-pagina__indicador" />
+          ))}
+        </div>
+      )}
+      <div className="esqueleto-pagina__tarjetas">
+        {Array.from({ length: tarjetas }, (_, i) => (
+          <div key={i} className="esqueleto esqueleto-pagina__tarjeta" style={{ height: altoTarjeta }} />
+        ))}
+      </div>
+    </div>
+  );
+}

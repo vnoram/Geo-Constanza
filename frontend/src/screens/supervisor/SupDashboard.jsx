@@ -16,6 +16,7 @@ import { TurnosPorReasignar } from "./TurnosPorReasignar";
 import { IndicadoresCompactos } from "./IndicadoresCompactos";
 import { cacheRead, cacheWrite, CACHE_KEYS } from "../../utils/cache";
 import { AnimatePresence, motion as Motion } from "framer-motion";
+import { EsqueletoPagina } from "../../components/ui/Esqueleto";
 
 
 const ESTADO_COLOR    = { presente: T.accent, tardio: T.yellow, faltante: T.red, por_iniciar: T.textMut, ausencia: T.focusText };
@@ -94,7 +95,7 @@ export function SupDashboard() {
     });
   }, [data?.kpis?.instalacionesAsignadas]);
 
-  if (loading) return <div style={{ textAlign: "center", padding: 40, color: T.textMut }}>Cargando...</div>;
+  if (loading) return <EsqueletoPagina indicadores={4} tarjetas={3} altoTarjeta={96} />;
   if (!data)   return <div style={{ textAlign: "center", padding: 40, color: T.red }}>Error al cargar datos</div>;
 
   const instAsignadas = data.kpis?.instalacionesAsignadas ?? [];

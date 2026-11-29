@@ -2,7 +2,7 @@ import "../../components/ui/Grupo9Visual.css";
 import { FondoAbismo } from "../../components/layout/FondoAbismo";
 import { RadarLogin } from "../../components/layout/RadarLogin";
 import { Aparecer } from "../../components/ui/Aparecer";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { T, FONT } from "../../theme/theme";
 import { Input } from "../../components/ui/Input";
 import { Btn } from "../../components/ui/Btn";
@@ -44,6 +44,21 @@ function PasosEnrolamiento() {
   );
 }
 
+// Mensaje de conexión: el servidor en la nube puede tardar en despertar tras un rato sin uso.
+function EstadoConexion() {
+  const [lento, setLento] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLento(true), 6000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div role="status" aria-live="polite" className="login__conexion">
+      <span className="login__conexion-punto" aria-hidden="true" />
+      <span>{lento ? "El servidor está despertando, puede tardar unos segundos…" : "Conectando con el servidor…"}</span>
+    </div>
+  );
+}
+
 export function LoginScreen({ onLogin, onForgot, invitacion, onCancelarInvitacion }) {
   const [showDemo, setShowDemo] = useState(false);
 
@@ -61,7 +76,7 @@ export function LoginScreen({ onLogin, onForgot, invitacion, onCancelarInvitacio
       <FondoAbismo variante="login" />
       <div className="login__layout">
       <aside className="login__brand">
-        <RadarLogin />
+        <RadarLogin conectando={loading} />
       </aside>
 
       <main className="login__panel">
@@ -107,6 +122,8 @@ export function LoginScreen({ onLogin, onForgot, invitacion, onCancelarInvitacio
               <Btn onClick={handleLogin} loading={loading} disabled={locked} full>
                 {locked ? `Bloqueado (${lockLabel})` : enrolando ? "Iniciar sesión y enrolar equipo" : "Iniciar sesión"}
               </Btn>
+
+              {loading && <EstadoConexion />}
 
               {onForgot && !enrolando && (
                 <div style={{ marginTop: 14, textAlign: "center" }}>
