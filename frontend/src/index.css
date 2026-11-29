@@ -1626,3 +1626,12 @@ button.gc-cifra:focus-visible { outline: 2px solid var(--gc-focus, #3E9A72); out
 .disp-tabla__fila--inst-inactiva td:first-child { box-shadow: inset 3px 0 0 #E86A2A; }
 .disp-tabla__nombre .gc-badge, .disp-tabla__nombre > span:not(:first-child) { margin-left: 6px; }
 .disp-tabla__tipo { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Usuarios: mismas columnas en todos los grupos */
+.disp-tabla--usuarios { table-layout: fixed; min-width: 760px; }
+.disp-tabla--usuarios th:nth-child(1) { width: 24%; }
+.disp-tabla--usuarios th:nth-child(2) { width: 12%; }
+.disp-tabla--usuarios th:nth-child(3) { width: 11%; }
+.disp-tabla--usuarios th:nth-child(4) { width: 22%; }
+.disp-tabla--usuarios th:nth-child(5) { width: 9%; }
+.disp-tabla--usuarios th:nth-child(6) { width: 22%; }

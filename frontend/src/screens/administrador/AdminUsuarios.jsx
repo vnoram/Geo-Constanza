@@ -356,113 +356,50 @@ export function AdminUsuarios() {
               <span style={{ fontSize: 12, fontWeight: 700, color: T.textSec, letterSpacing: 0.4, textTransform: "uppercase" }}>{titulo}</span>
               <Badge color={ROL_BADGE[roles[0]] ?? "accent"}>{delGrupo.length}</Badge>
             </div>
-            <div className="admin-visual__grid">{delGrupo.map((u) => {
-        const instSup = u.instalaciones_sup ?? [];
-        return (
-          <Aparecer grupo="AdminUsuarios.jsx:14994" className="admin-card" key={u.id} style={{
-            background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radius,
-            padding: "12px 14px", marginBottom: 6,
-            borderLeft: `3px solid ${u.estado === "activo" ? T.accent : T.red}`,
-          }}>
-            <div className="admin-list-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-              {/* Info */}
-              <div className="admin-list-row__main" style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 3 }}>
-                  <span style={{ fontWeight: 700, fontSize: 14, color: T.text }}>{u.nombre}</span>
-                  <Badge color={ROL_BADGE[u.rol] ?? "accent"}>{ROL_LABEL[u.rol] ?? u.rol}</Badge>
-                  {u.estado !== "activo" && <Badge color="red">{u.estado}</Badge>}
-                </div>
-                <div className="admin-user-meta" style={{ fontSize: 11, color: T.textMut }}>
-                  <span className="admin-user-meta__text admin-user-meta__email">{u.email}</span>
-                  <span className="admin-user-meta__text">· {formatearRut(u.rut)}</span>
-                </div>
-
-                {/* Área del supervisor: chips de instalaciones */}
-                {u.rol === ROL.SUPERVISOR && instSup.length > 0 && (
-                  <div style={{ marginTop: 5, display: "flex", gap: 4, flexWrap: "wrap" }}>
-                    {instSup.map((s) => {
-                      const instId   = s.instalacion_id ?? s.instalacion?.id;
-                      const instNombre = s.instalacion?.nombre ?? instId;
-                      return (
-                        <span key={instId} style={{
-                          fontSize: 10, background: T.yellowGhost, color: T.yellow,
-                          padding: "2px 8px", borderRadius: 4, fontWeight: 600,
-                          border: `1px solid ${T.yellow}33`,
-                        }}>
-                          {instNombre}
-                        </span>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Distintivo de la central de monitoreo */}
-                {u.rol === ROL.OPERADOR_CENTRAL && (
-                  <div style={{ marginTop: 5 }}>
-                    <span style={{
-                      fontSize: 10, background: T.focusGhost, color: T.focusText,
-                      padding: "2px 8px", borderRadius: 4, fontWeight: 600,
-                      border: `1px solid ${T.focusText}33`,
-                    }}>
-                      CENTRAL
-                    </span>
-                  </div>
-                )}
-
-                {/* Centro operativo de la central */}
-                {u.rol === ROL.OPERADOR_CENTRAL && u.instalacion_asignada && (
-                  <div style={{ marginTop: 5 }}>
-                    <span style={{
-                      fontSize: 10, background: T.focusGhost, color: T.focusText,
-                      padding: "2px 8px", borderRadius: 4, fontWeight: 600,
-                      border: `1px solid ${T.focusText}33`,
-                    }}>
-                      {u.instalacion_asignada.nombre}
-                    </span>
-                  </div>
-                )}
-
-                {/* Instalación del guardia */}
-                {[ROL.GGSS].includes(u.rol) && u.instalacion_asignada && (
-                  <div className="admin-user-meta" style={{ fontSize: 10, color: T.textMut, marginTop: 3 }}>
-                    <span className="admin-user-meta__text"><Icon name="map-pin" size={16} /> {u.instalacion_asignada.nombre}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Acciones */}
-              <div className="admin-actions" style={{ display: "flex", gap: 6, marginLeft: 10, flexShrink: 0 }}>
-                <button
-                  className="touch-target gc-accion-btn gc-accion-btn--morado"
-                  onClick={() => abrirEditar(u)}
-                  style={{
-                    background: "transparent", border: `1px solid ${T.border}`,
-                    color: T.textSec, fontSize: 11, fontWeight: 700, padding: "5px 10px",
-                    borderRadius: 7, cursor: "pointer", fontFamily: FONT.ui,
-                  }}
-                >
-                  Editar
-                </button>
-                {u.estado === "activo" && (
-                  <button
-                    className="touch-target gc-accion-btn gc-accion-btn--naranja"
-                    onClick={() => handleDesactivar(u.id)}
-                    disabled={desactivando === u.id}
-                    style={{
-                      background: "transparent", border: `1px solid ${T.border}`,
-                      color: T.textSec, fontSize: 11, fontWeight: 700, padding: "5px 10px",
-                      borderRadius: 7, cursor: "pointer", fontFamily: FONT.ui,
-                      opacity: desactivando === u.id ? 0.5 : 1,
-                    }}
-                  >
-                    Desactivar
-                  </button>
-                )}
-              </div>
+            <div className="disp-tabla-marco">
+              <table className="disp-tabla disp-tabla--usuarios">
+                <thead>
+                  <tr><th scope="col">Usuario</th><th scope="col">RUT</th><th scope="col">Rol</th><th scope="col">Asignación</th><th scope="col">Estado</th><th scope="col"><span className="disp-tabla__sr">Acciones</span></th></tr>
+                </thead>
+                <tbody>
+                  {delGrupo.map((u) => {
+                    const instSup = u.instalaciones_sup ?? [];
+                    return (
+                      <tr key={u.id} className={`disp-tabla__fila disp-tabla__fila--${u.estado === "activo" ? "operativa" : "suspendida"}`}>
+                        <td>
+                          <div className="disp-tabla__nombre">{u.nombre}</div>
+                          <div className="disp-tabla__sec">{u.email}</div>
+                        </td>
+                        <td style={{ fontFamily: FONT.mono, fontSize: 12, whiteSpace: "nowrap" }}>{formatearRut(u.rut)}</td>
+                        <td><Badge color={ROL_BADGE[u.rol] ?? "accent"}>{ROL_LABEL[u.rol] ?? u.rol}</Badge></td>
+                        <td>
+                          {u.rol === ROL.SUPERVISOR && (instSup.length > 0
+                            ? <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>{instSup.map((x) => {
+                              const instId = x.instalacion_id ?? x.instalacion?.id;
+                              return <Badge key={instId} color="yellow">{x.instalacion?.nombre ?? instId}</Badge>;
+                            })}</div>
+                            : <span className="disp-tabla__alerta"><Icon name="triangle-alert" size={13} color={T.yellow} />Sin instalaciones</span>)}
+                          {u.rol === ROL.OPERADOR_CENTRAL && (u.instalacion_asignada
+                            ? <Badge color="focus">{u.instalacion_asignada.nombre}</Badge>
+                            : <span className="disp-tabla__sec">Central de monitoreo</span>)}
+                          {u.rol === ROL.GGSS && (u.instalacion_asignada
+                            ? <span className="disp-tabla__tipo"><Icon name="map-pin" size={14} color={T.textSec} />{u.instalacion_asignada.nombre}</span>
+                            : <span className="disp-tabla__alerta"><Icon name="triangle-alert" size={13} color={T.yellow} />Sin instalación</span>)}
+                          {![ROL.SUPERVISOR, ROL.OPERADOR_CENTRAL, ROL.GGSS].includes(u.rol) && <span className="disp-tabla__sec">—</span>}
+                        </td>
+                        <td><Badge color={u.estado === "activo" ? "accent" : "red"}>{u.estado === "activo" ? "Activo" : u.estado}</Badge></td>
+                        <td className="disp-tabla__acciones">
+                          <Btn variant="outline" onClick={() => abrirEditar(u)} style={{ minHeight: 32, fontSize: 12 }}>Editar</Btn>
+                          {u.estado === "activo" && (
+                            <Btn variant="outline" onClick={() => handleDesactivar(u.id)} disabled={desactivando === u.id} style={{ minHeight: 32, fontSize: 12 }}>Desactivar</Btn>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          </Aparecer>
-        );
-            })}</div>
           </section>
         );
       })}
