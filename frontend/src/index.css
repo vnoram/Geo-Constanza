@@ -1613,3 +1613,10 @@ button.gc-cifra:focus-visible { outline: 2px solid var(--gc-focus, #3E9A72); out
 .ficha__nota { font-size: 12px; margin-top: 10px; color: var(--gc-text-3); }
 .ficha__nota--ambar { color: #f0a74a; }
 .ficha__mas { background: none; border: 0; font: inherit; font-size: 12px; color: #B39BE0; cursor: pointer; padding: 6px 2px; }
+
+/* Pantalla ancha: las novedades abiertas van al lado de la ficha, no debajo. La leyenda cede el sitio. */
+@media (min-width: 1800px) {
+  .app-shell__main--operativo .g9-mapa-layout .admin-map-ficha { width: 620px; flex: 0 0 620px; }
+  .app-shell__main--operativo .g9-mapa-layout:has(.admin-map-ficha) .admin-map-legend { display: none !important; }
+  .admin-map-ficha .ficha-pila { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+}
