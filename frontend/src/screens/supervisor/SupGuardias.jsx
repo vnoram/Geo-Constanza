@@ -296,10 +296,10 @@ export function SupGuardias() {
   const conTurno = new Set(turnos.filter((t) => t.estado !== "cancelado" && idsInstalaciones.has(t.instalacion_id)).map((t) => t.usuario_id));
   const nConTurno = guardias.filter((g) => conTurno.has(g.id)).length;
   const FILTROS_PERSONAL = [
-    { id: "todos", etiqueta: "Todos", cantidad: guardias.length },
-    { id: "activos", etiqueta: "Activos", cantidad: nActivos },
-    { id: "inactivos", etiqueta: "Inactivos", cantidad: guardias.length - nActivos },
-    { id: "sin_instalacion", etiqueta: "Sin instalación", cantidad: nSinInstalacion, alerta: true },
+    { id: "todos", etiqueta: "Todos", n: guardias.length },
+    { id: "activos", etiqueta: "Activos", n: nActivos },
+    { id: "inactivos", etiqueta: "Inactivos", n: guardias.length - nActivos },
+    { id: "sin_instalacion", etiqueta: "Sin instalación", n: nSinInstalacion, alerta: true },
   ];
   const q = normalizar(busqueda);
   const qRut = normalizarRut(busqueda);

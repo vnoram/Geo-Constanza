@@ -1641,3 +1641,11 @@ button.gc-cifra:focus-visible { outline: 2px solid var(--gc-focus, #3E9A72); out
 .disp-tabla__fila--click:hover td, .disp-tabla__fila--click:focus-visible td { background: rgba(255, 255, 255, 0.04); }
 .disp-tabla__fila--click:focus-visible { outline: 2px solid #50e6cd; outline-offset: -2px; }
 .ficha-dialogo { width: 100%; max-width: 460px; max-height: 90dvh; overflow-y: auto; outline: none; }
+
+/* Documentos del personal */
+.docs-ok { display: inline-flex; align-items: center; gap: 6px; color: #50e6cd; font-size: 12.5px; }
+.docs-ventana { width: 100%; max-width: 480px; max-height: 90dvh; overflow-y: auto; outline: none; padding: 20px; border-radius: 14px; background: linear-gradient(160deg, rgba(16, 46, 40, 0.96), rgba(13, 40, 35, 0.96)); border: 1px solid rgba(62, 154, 114, 0.35); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); }
+.docs-ventana__cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
+.docs-ventana__titulo { font-size: 17px; font-weight: 700; color: var(--gc-text); margin: 0; }
+.docs-abrir { color: #B39BE0; font-size: 12px; font-weight: 600; white-space: nowrap; text-decoration: none; }
+.docs-abrir:hover { text-decoration: underline; }
