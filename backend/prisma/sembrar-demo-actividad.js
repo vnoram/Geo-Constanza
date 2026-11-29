@@ -1,18 +1,3 @@
-/**
- * Actividad DEMO sintética (NO destructiva): para los guardias @alfa.demo crea ~30 días de turnos ya
- * trabajados, con asistencias variadas (puntual, tardío, ausente, marcaje por revisar) y novedades de
- * distinto tipo, urgencia y estado, para que los Indicadores tengan algo que mostrar.
- *
- * ⚠ Son datos INVENTADOS al azar (semilla fija). No sirven como evidencia ni como métrica real en el informe.
- * - Solo toca usuarios @alfa.demo. Los turnos que ya tienen asistencias se saltan, así que repetirlo no duplica.
- * - Se niega a correr contra una base que no sea local salvo --forzar.
- *
- * Requiere haber corrido antes sembrar-demo-empresa.js.
- * Uso:  docker compose exec api node prisma/sembrar-demo-actividad.js
- * Opciones:  --empresa "Seguridad Alfa Ltda."   --dias 30   --sin-hoy   --forzar
- * Además de los días pasados, los turnos de HOY ya iniciados quedan con entrada abierta (o sin marcar);
- * --sin-hoy lo omite. Conviene correrlo el mismo día de la demo, después de que empiece el turno de día.
- */
 const { esBaseLocal, DIAS_ATRAS, CICLO, PLANTILLA } = require('./sembrar-demo-empresa');
 
 // Perfil de puntualidad de cada guardia (por orden): reparte historiales distintos para que los gráficos no salgan planos.
@@ -174,12 +159,14 @@ async function main() {
         const estado = estadoNovedad(r, nov.urgencia, diasAtras);
         const atendida = estado !== 'abierta';
         const { ultimo_folio: numero } = await prisma.empresa.update({ where: { id: empresa.id }, data: { ultimo_folio: { increment: 1 } }, select: { ultimo_folio: true } });
-        const novedad = await prisma.novedad.create({ data: {
-          empresa_id: empresa.id, numero, usuario_id: g.id, instalacion_id: inst.id, turno_id: turno.id, tipo: nov.tipo, descripcion: nov.descripcion,
-          urgencia: nov.urgencia, estado, latitud: inst.latitud, longitud: inst.longitud, gps_dentro_rango: true, created_at: creada,
-          ...(atendida ? { asignada_a: sup.id, atendida_por: estado === 'resuelta' ? sup.id : null, fecha_atencion: new Date(creada.getTime() + enteroEntre(r, 10, 90) * 60000) } : {}),
-          ...(estado === 'resuelta' ? { comentario_cierre: elegir(r, COMENTARIOS_CIERRE) } : {}),
-        } });
+        const novedad = await prisma.novedad.create({
+          data: {
+            empresa_id: empresa.id, numero, usuario_id: g.id, instalacion_id: inst.id, turno_id: turno.id, tipo: nov.tipo, descripcion: nov.descripcion,
+            urgencia: nov.urgencia, estado, latitud: inst.latitud, longitud: inst.longitud, gps_dentro_rango: true, created_at: creada,
+            ...(atendida ? { asignada_a: sup.id, atendida_por: estado === 'resuelta' ? sup.id : null, fecha_atencion: new Date(creada.getTime() + enteroEntre(r, 10, 90) * 60000) } : {}),
+            ...(estado === 'resuelta' ? { comentario_cierre: elegir(r, COMENTARIOS_CIERRE) } : {}),
+          }
+        });
         const historial = [{ usuario_id: g.id, accion: 'crear', estado_anterior: null, estado_nuevo: 'abierta', comentario: null, created_at: creada }];
         if (atendida) historial.push({ usuario_id: sup.id, accion: estado === 'escalada' ? 'escalar' : 'asignar', estado_anterior: 'abierta', estado_nuevo: estado === 'escalada' ? 'escalada' : 'en_atencion', comentario: null, created_at: novedad.fecha_atencion });
         if (estado === 'resuelta') historial.push({ usuario_id: sup.id, accion: 'resolver', estado_anterior: 'en_atencion', estado_nuevo: 'resuelta', comentario: novedad.comentario_cierre, created_at: new Date(novedad.fecha_atencion.getTime() + 20 * 60000) });
@@ -203,10 +190,12 @@ async function main() {
         let turno = await prisma.turno.findFirst({ where: { empresa_id: empresa.id, usuario_id: g.id, fecha: fechaDb, estado: { not: 'cancelado' } }, include: { asistencias: { select: { id: true } } } });
         if (turno?.asistencias.length) continue; // ya tiene actividad: no se duplica
         if (!turno) {
-          turno = await prisma.turno.create({ data: {
-            empresa_id: empresa.id, usuario_id: g.id, instalacion_id: inst.id, fecha: fechaDb, hora_inicio: plan.hora_inicio,
-            hora_fin: plan.hora_fin, tipo_turno: cruzaNoche ? 'nocturno' : 'normal', estado: 'programado',
-          } });
+          turno = await prisma.turno.create({
+            data: {
+              empresa_id: empresa.id, usuario_id: g.id, instalacion_id: inst.id, fecha: fechaDb, hora_inicio: plan.hora_inicio,
+              hora_fin: plan.hora_fin, tipo_turno: cruzaNoche ? 'nocturno' : 'normal', estado: 'programado',
+            }
+          });
         }
         res.turnos += 1;
         const marca = generarMarcaje(r, perfil);
@@ -218,17 +207,19 @@ async function main() {
         const salida = new Date(entrada.getTime() + marca.horasTrabajadas * 3600000);
         const aprobado = marca.tipo === 'por_revisar' ? r() < 0.7 : null;
         const grados = (marca.distancia / 111320) * (r() < 0.5 ? 1 : -1);
-        await prisma.asistencia.create({ data: {
-          empresa_id: empresa.id, usuario_id: g.id, turno_id: turno.id, instalacion_id: inst.id, hora_entrada: entrada, hora_salida: salida,
-          metodo_entrada: 'fallback_telefono', metodo_salida: 'fallback_telefono', estado: marca.tipo === 'tardio' ? 'tardio' : 'normal',
-          minutos_retraso: marca.retraso, latitud_entrada: inst.latitud + grados, longitud_entrada: inst.longitud,
-          horas_trabajadas: marca.horasTrabajadas, horas_extra: marca.horasExtra, dispositivo_usado: 'mobil_empresa',
-          verificacion_gps: marca.tipo === 'por_revisar' ? 'por_revisar' : 'verificado', distancia_entrada_m: marca.distancia, precision_entrada_m: marca.precision,
-          ...(marca.tipo === 'por_revisar' && aprobado !== null ? {
-            revision_estado: aprobado ? 'aprobado' : 'rechazado', revisado_por: sup.id, revisado_en: new Date(entrada.getTime() + 40 * 60000),
-            comentario_revision: aprobado ? 'Confirmado con el administrador de la instalación.' : 'Marcaje fuera de la instalación, no se acepta.',
-          } : {}),
-        } });
+        await prisma.asistencia.create({
+          data: {
+            empresa_id: empresa.id, usuario_id: g.id, turno_id: turno.id, instalacion_id: inst.id, hora_entrada: entrada, hora_salida: salida,
+            metodo_entrada: 'fallback_telefono', metodo_salida: 'fallback_telefono', estado: marca.tipo === 'tardio' ? 'tardio' : 'normal',
+            minutos_retraso: marca.retraso, latitud_entrada: inst.latitud + grados, longitud_entrada: inst.longitud,
+            horas_trabajadas: marca.horasTrabajadas, horas_extra: marca.horasExtra, dispositivo_usado: 'mobil_empresa',
+            verificacion_gps: marca.tipo === 'por_revisar' ? 'por_revisar' : 'verificado', distancia_entrada_m: marca.distancia, precision_entrada_m: marca.precision,
+            ...(marca.tipo === 'por_revisar' && aprobado !== null ? {
+              revision_estado: aprobado ? 'aprobado' : 'rechazado', revisado_por: sup.id, revisado_en: new Date(entrada.getTime() + 40 * 60000),
+              comentario_revision: aprobado ? 'Confirmado con el administrador de la instalación.' : 'Marcaje fuera de la instalación, no se acepta.',
+            } : {}),
+          }
+        });
         res.asistencias += 1;
 
         const diasAtras = Math.round((new Date(`${hoyISO}T00:00:00Z`) - fechaDb) / 86400000);
@@ -249,13 +240,15 @@ async function main() {
           } else {
             const entrada = new Date(Math.min(ahora.getTime() - 60000, inicio.getTime() + marca.retraso * 60000 + enteroEntre(r, -8, 3) * 60000));
             const grados = (marca.distancia / 111320) * (r() < 0.5 ? 1 : -1);
-            await prisma.asistencia.create({ data: {
-              empresa_id: empresa.id, usuario_id: g.id, turno_id: turno.id, instalacion_id: inst.id, hora_entrada: entrada,
-              metodo_entrada: 'fallback_telefono', estado: marca.tipo === 'tardio' ? 'tardio' : 'normal', minutos_retraso: marca.retraso,
-              latitud_entrada: inst.latitud + grados, longitud_entrada: inst.longitud, dispositivo_usado: 'mobil_empresa',
-              // Un marcaje "por revisar" de hoy queda pendiente: el supervisor lo puede aprobar en vivo.
-              verificacion_gps: marca.tipo === 'por_revisar' ? 'por_revisar' : 'verificado', distancia_entrada_m: marca.distancia, precision_entrada_m: marca.precision,
-            } });
+            await prisma.asistencia.create({
+              data: {
+                empresa_id: empresa.id, usuario_id: g.id, turno_id: turno.id, instalacion_id: inst.id, hora_entrada: entrada,
+                metodo_entrada: 'fallback_telefono', estado: marca.tipo === 'tardio' ? 'tardio' : 'normal', minutos_retraso: marca.retraso,
+                latitud_entrada: inst.latitud + grados, longitud_entrada: inst.longitud, dispositivo_usado: 'mobil_empresa',
+                // Un marcaje "por revisar" de hoy queda pendiente: el supervisor lo puede aprobar en vivo.
+                verificacion_gps: marca.tipo === 'por_revisar' ? 'por_revisar' : 'verificado', distancia_entrada_m: marca.distancia, precision_entrada_m: marca.precision,
+              }
+            });
             res.entradasHoy += 1;
             const minutosMax = (ahora.getTime() - entrada.getTime()) / 60000 - 5;
             if (minutosMax > 31) await crearNovedades({ r, g, inst, sup, turno, novedades: generarNovedades(r, 0.5), entrada, minutosMax, diasAtras: 0 });

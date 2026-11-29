@@ -1,16 +1,3 @@
-/**
- * Siembra de demostración (NO destructiva): agrega a una empresa existente instalaciones, supervisores,
- * guardias y sus turnos 4x4 a 6 meses, para simular una operación sin cargarlos a mano.
- *
- * - No borra nada que no sea suyo: solo toca usuarios con correo @alfa.demo (los que crea este script).
- * - Se puede repetir: los usuarios e instalaciones se reutilizan y los turnos programados de esos
- *   usuarios se regeneran desde cero.
- * - Se niega a correr contra una base que no sea local (localhost, 127.0.0.1, db) salvo --forzar.
- *
- * Uso (con la API en Docker):  docker compose exec api node prisma/sembrar-demo-empresa.js
- * Opciones:  --empresa "Seguridad Alfa Ltda."   --forzar
- * Contraseña de todos los usuarios creados: geo2026
- */
 const CICLO = 8;
 const DIAS_PAUTA = 184; // 23 ciclos = 6 meses, igual que la pauta 4x4 de la aplicación
 const DIAS_ATRAS = 7; // un poco de historial para ver turnos ya pasados
@@ -85,20 +72,24 @@ async function main() {
     for (const [i, def] of INSTALACIONES.entries()) {
       let inst = await prisma.instalacion.findFirst({ where: { empresa_id: empresa.id, nombre: def.nombre } });
       if (!inst) {
-        inst = await prisma.instalacion.create({ data: {
-          empresa_id: empresa.id, nombre: def.nombre, direccion: def.direccion, comuna: def.comuna, latitud: def.latitud,
-          longitud: def.longitud, radio_geofence_m: def.radio, tipo_recinto: def.recinto, nivel_criticidad: def.criticidad, estado: 'activo',
-        } });
+        inst = await prisma.instalacion.create({
+          data: {
+            empresa_id: empresa.id, nombre: def.nombre, direccion: def.direccion, comuna: def.comuna, latitud: def.latitud,
+            longitud: def.longitud, radio_geofence_m: def.radio, tipo_recinto: def.recinto, nivel_criticidad: def.criticidad, estado: 'activo',
+          }
+        });
         resumen.instalaciones += 1;
       }
 
       const emailSup = `supervisor${i + 1}@alfa.demo`;
       let sup = await prisma.usuario.findUnique({ where: { email: emailSup } });
       if (!sup) {
-        sup = await prisma.usuario.create({ data: {
-          empresa_id: empresa.id, rut: rutDe(22100000 + i), nombre: SUPERVISORES[i], email: emailSup, password_hash: hash,
-          rol: ROLES.SUPERVISOR, instalacion_asignada_id: inst.id, estado: 'activo',
-        } });
+        sup = await prisma.usuario.create({
+          data: {
+            empresa_id: empresa.id, rut: rutDe(22100000 + i), nombre: SUPERVISORES[i], email: emailSup, password_hash: hash,
+            rol: ROLES.SUPERVISOR, instalacion_asignada_id: inst.id, estado: 'activo',
+          }
+        });
         resumen.supervisores += 1;
       }
       const vinculo = await prisma.supervisor_Instalacion.findFirst({ where: { supervisor_id: sup.id, instalacion_id: inst.id } });
@@ -109,10 +100,12 @@ async function main() {
         const email = `guardia${String(n).padStart(2, '0')}@alfa.demo`;
         let g = await prisma.usuario.findUnique({ where: { email } });
         if (!g) {
-          g = await prisma.usuario.create({ data: {
-            empresa_id: empresa.id, rut: rutDe(22200000 + n), nombre: NOMBRES[n - 1], email, password_hash: hash,
-            rol: ROLES.GGSS, instalacion_asignada_id: inst.id, dispositivo_principal: 'mobil_empresa', estado: 'activo',
-          } });
+          g = await prisma.usuario.create({
+            data: {
+              empresa_id: empresa.id, rut: rutDe(22200000 + n), nombre: NOMBRES[n - 1], email, password_hash: hash,
+              rol: ROLES.GGSS, instalacion_asignada_id: inst.id, dispositivo_principal: 'mobil_empresa', estado: 'activo',
+            }
+          });
           resumen.guardias += 1;
         }
         // Solo se regeneran los turnos programados de este usuario demo que aún no tienen asistencias.
