@@ -140,7 +140,5 @@
     margin-bottom: 8px !important;
   }
 
-  .central-panel .g9-mapa-layout .admin-map-ficha {
-    max-height: clamp(380px, calc(100dvh - 330px), 780px);
-  }
+  .central-panel .g9-mapa-layout .admin-map-ficha { max-height: none; overflow: visible; }
 }

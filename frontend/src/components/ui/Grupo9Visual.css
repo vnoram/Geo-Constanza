@@ -65,8 +65,6 @@
    ancha usa el espacio libre a la izquierda de la leyenda, entre el menú y el contenido. */
 .g9-mapa-layout .admin-map-ficha {
   flex: 0 0 340px;
-  max-height: 680px;
-  overflow-y: auto;
 }
 
 @media (min-width: 1800px) {
