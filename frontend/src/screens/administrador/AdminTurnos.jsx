@@ -5,6 +5,7 @@ import { Esqueleto } from "../../components/ui/Esqueleto";
 import { Selector } from "../../components/ui/Selector";
 import "./AdminVisual.css";
 import { Icon } from "../../components/ui/Icon";
+import { ResumenAnillo } from "../../components/ui/ResumenAnillo";
 import { useEffect, useState } from "react";
 import { FONT, T } from "../../theme/theme";
 import { Btn } from "../../components/ui/Btn";
@@ -331,6 +332,11 @@ export function AdminTurnos() {
     .filter((t) => !filtroInstalacion || t.instalacion_id === filtroInstalacion)
     .filter((t) => !filtroGuardia || t.usuario_id === filtroGuardia);
 
+  const completados = visibles.filter((t) => t.estado === "completado").length;
+  const nocturnos = visibles.filter((t) => t.hora_inicio && t.hora_fin && t.hora_fin < t.hora_inicio).length;
+  const guardiasConTurno = new Set(visibles.map((t) => t.usuario_id)).size;
+  const instalacionesCubiertas = new Set(visibles.map((t) => t.instalacion_id)).size;
+
   const inputStyle = {
     width: "100%", padding: "10px 12px", borderRadius: T.radius, border: `1px solid ${T.border}`,
     background: T.bgCard, color: T.text, fontSize: 13, marginBottom: 10, boxSizing: "border-box",
@@ -344,6 +350,17 @@ export function AdminTurnos() {
         sub="Programación semanal de todas las instalaciones"
         action={{ label: <><Icon name="zap" size={16} />{" Generar Pauta 4×4"}</>, onClick: () => setModalAbierto(true) }}
       />
+
+      {visibles.length > 0 && (
+        <ResumenAnillo porcentaje={Math.round((completados / visibles.length) * 100)} titulo="Turnos completados"
+          sub={`${completados} de ${visibles.length} esta semana`}
+          cifras={[
+            { icono: "clock", valor: visibles.length, etiqueta: "Turnos de la semana" },
+            { icono: "users", valor: guardiasConTurno, etiqueta: "Guardias con turno", tono: "morado" },
+            { icono: "building-2", valor: instalacionesCubiertas, etiqueta: "Instalaciones cubiertas" },
+            { icono: "radio-tower", valor: nocturnos, etiqueta: "Turnos nocturnos", tono: "morado" },
+          ]} />
+      )}
 
       <div className="admin-visual__filters" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", margin: "4px 0 12px" }}>
         <Selector etiqueta="Filtrar por instalación" value={filtroInstalacion || "__todos__"} onChange={(valor) => { const v = valor === "__todos__" ? "" : valor; setFiltroInstalacion(v); }} opciones={[{ valor: "__todos__", etiqueta: "Todas las instalaciones" }, ...instalaciones.map((i) => ({ valor: i.id, etiqueta: i.nombre }))]} />
