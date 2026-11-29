@@ -12,7 +12,7 @@ export function RadarLogin() {
         <defs>
           <linearGradient id={barridoId} x1="300" y1="300" x2="490" y2="130" gradientUnits="userSpaceOnUse">
             <stop stopColor="currentColor" stopOpacity="0" />
-            <stop offset="1" stopColor="currentColor" stopOpacity="0.24" />
+            <stop offset="1" stopColor="currentColor" stopOpacity="0.5" />
           </linearGradient>
         </defs>
         <g className="gc-radar__anillos" fill="none" stroke="currentColor">
@@ -27,9 +27,9 @@ export function RadarLogin() {
         </g>
         <g className="gc-radar__barrido">
           <path d="M300 300L430 74.833A260 260 0 0 1 499.172 132.875Z" fill={`url(#${barridoId})`} />
-          <path d="M300 300L499.172 132.875" fill="none" stroke="currentColor" strokeOpacity="0.55" />
+          <path d="M300 300L499.172 132.875" fill="none" stroke="currentColor" strokeOpacity="0.95" />
         </g>
-        <image className="gc-radar__emblema" href={logo} x="154" y="154" width="292" height="292" preserveAspectRatio="xMidYMid meet" />
+        <image className="gc-radar__emblema" href={logo} x="120" y="120" width="360" height="360" preserveAspectRatio="xMidYMid meet" />
         <g className="gc-radar__coordenadas" textAnchor="middle" fill="currentColor">
           <text x="300" y="18">33°27′ S</text>
           <text x="300" y="594">70°40′ O</text>

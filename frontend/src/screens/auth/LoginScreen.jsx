@@ -7,7 +7,6 @@ import { T, FONT } from "../../theme/theme";
 import { Input } from "../../components/ui/Input";
 import { Btn } from "../../components/ui/Btn";
 import { Icon } from "../../components/ui/Icon";
-import arteLogin from "../../assets/login-ilustracion.webp";
 import { DemoPanel } from "../../components/auth/DemoPanel";
 import { TwoFactorStep } from "../../components/auth/TwoFactorStep";
 import { useLoginForm } from "../../hooks/useLoginForm";
@@ -60,6 +59,7 @@ export function LoginScreen({ onLogin, onForgot, invitacion, onCancelarInvitacio
   return (
     <Aparecer className="login login--abismo g9-visual">
       <FondoAbismo variante="login" />
+      <div className="login__layout">
       <aside className="login__brand">
         <RadarLogin />
       </aside>
@@ -69,18 +69,13 @@ export function LoginScreen({ onLogin, onForgot, invitacion, onCancelarInvitacio
           <div className="login__head">
             <div className="login__head-text">
               <div>
-                <h1 className="login__title" style={{ fontSize: 22, fontWeight: 600, color: T.text, letterSpacing: "-0.01em", fontFamily: FONT.ui }}>
+                <h1 className="login__title" style={{ fontWeight: 600, color: T.text, letterSpacing: "-0.01em", fontFamily: FONT.ui }}>
                   {step === "login" ? (enrolando ? "Enrolar equipo" : "Iniciar sesión") : "Verificación de seguridad"}
                 </h1>
-                <p className="login__sub" style={{ fontSize: 13, color: T.textSec }}>
+                <p className="login__sub" style={{ color: T.textSec }}>
                   {step === "login" ? (enrolando ? "Registra este equipo como corporativo" : "Ingresa con tu RUT") : (enrolando ? "Un último paso para enrolar el equipo" : "Segundo paso de autenticación")}
                 </p>
               </div>
-            </div>
-            {/* En celular se conserva la ilustración compacta de la marca */}
-            <div className="login__thumb" aria-hidden="true">
-              <img className="login__thumb-img" src={arteLogin} alt="" />
-              <div className="login__art-tint" />
             </div>
           </div>
 
@@ -161,6 +156,7 @@ export function LoginScreen({ onLogin, onForgot, invitacion, onCancelarInvitacio
           <div className="login__footer">Geo Constanza v1.1 · Noviembre 2026</div>
         </div>
       </main>
+      </div>
     </Aparecer>
   );
 }
