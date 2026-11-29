@@ -11,6 +11,9 @@ import { Badge } from "../../components/ui/Badge";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { api } from "../../services/api";
 import { Aviso } from "../../components/ui/Aviso";
+import { ResumenAnillo } from "../../components/ui/ResumenAnillo";
+import { BarraFiltros, SinCoincidencias } from "../../components/ui/BarraFiltros";
+import { normalizarRut } from "../../utils/tiempo";
 
 const PLANES = [
   { value: "basico", label: "Básico" },
@@ -19,8 +22,6 @@ const PLANES = [
 ];
 const etiquetaPlan = (plan) => PLANES.find((p) => p.value === plan)?.label ?? plan;
 const fechaCorta = (iso) => (iso ? new Date(iso).toLocaleDateString("es-CL") : "—");
-// Texto sin tildes, mayúsculas ni puntuación del RUT, para buscar de forma tolerante.
-const normalizar = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[.\s]/g, "").toLowerCase();
 const tieneAdmin = (e) => !!e.administradores?.some((a) => a.estado === "activo");
 
 // ─── Cuadro de diálogo base ──────────────────────────────────────
@@ -295,9 +296,9 @@ export function EmpresasPanel() {
     { id: "suspendidas", etiqueta: "Suspendidas", n: suspendidas, ok: (e) => e.estado !== "activa" },
     { id: "sinAdmin", etiqueta: "Sin admin", n: sinAdmin, ok: (e) => !tieneAdmin(e), alerta: true },
   ];
-  const termino = normalizar(busqueda);
+  const termino = normalizarRut(busqueda);
   const filtroActual = FILTROS.find((f) => f.id === filtro) ?? FILTROS[0];
-  const visibles = empresas.filter((e) => filtroActual.ok(e) && (!termino || normalizar(`${e.nombre} ${e.rut}`).includes(termino)));
+  const visibles = empresas.filter((e) => filtroActual.ok(e) && (!termino || normalizarRut(`${e.nombre} ${e.rut}`).includes(termino)));
   const accion = (icono, etiqueta, onClick, tono = "verde") => (
     <button className={`touch-target gc-accion-btn gc-accion-btn--${tono}`} onClick={onClick} title={etiqueta} aria-label={etiqueta} style={{
       background: "transparent", border: `1px solid ${T.border}`, borderRadius: T.radius, color: T.text,
@@ -322,61 +323,22 @@ export function EmpresasPanel() {
         </div>
       ) : (
         <>
-          <div className="empresas-resumen">
-            <div className="empresas-anillo">
-              <svg viewBox="0 0 96 96" width="96" height="96" role="img" aria-label={`${porcentajeActivas}% de las empresas operando`}>
-                <circle cx="48" cy="48" r="38" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="9" />
-                <circle cx="48" cy="48" r="38" fill="none" stroke="#50e6cd" strokeWidth="9" strokeLinecap="round"
-                  strokeDasharray={`${(porcentajeActivas / 100) * 238.76} 238.76`} transform="rotate(-90 48 48)" />
-                <text x="48" y="54" textAnchor="middle" fill="#e6f2ee" fontSize="20" fontWeight="600" fontFamily="ui-monospace, monospace">{porcentajeActivas}%</text>
-              </svg>
-              <div>
-                <div className="empresas-anillo__titulo">Empresas operando</div>
-                <div className="empresas-anillo__sub">{activas} de {empresas.length} activas</div>
-                {sinAdmin > 0 && <div className="empresas-anillo__alerta"><Icon name="triangle-alert" size={13} color={T.yellow} />{sinAdmin} sin administrador</div>}
-              </div>
-            </div>
-            <div className="empresas-cifras">
-              {[
-                { icono: "building-2", valor: empresas.length, etiqueta: "Empresas registradas", tono: "teal", filtro: "todas" },
-                { icono: "users", valor: totalUsuarios, etiqueta: "Usuarios activos", tono: "morado" },
-                { icono: "map-pin", valor: totalInstalaciones, etiqueta: "Instalaciones", tono: "teal" },
-                { icono: sinAdmin ? "triangle-alert" : "circle-check", valor: sinAdmin, etiqueta: sinAdmin ? "Sin administrador · ver" : "Todas con administrador", tono: sinAdmin ? "ambar" : "verde", filtro: sinAdmin ? "sinAdmin" : null },
-              ].map((c) => {
-                const contenido = (
-                  <>
-                    <span className={`empresas-cifra__icono empresas-cifra__icono--${c.tono}`}><Icon name={c.icono} size={16} /></span>
-                    <span><b>{c.valor}</b><small>{c.etiqueta}</small></span>
-                  </>
-                );
-                return c.filtro
-                  ? <button key={c.etiqueta} type="button" className={`empresas-cifra empresas-cifra--${c.tono}`} onClick={() => setFiltro(c.filtro)}>{contenido}</button>
-                  : <div key={c.etiqueta} className="empresas-cifra">{contenido}</div>;
-              })}
-            </div>
-          </div>
-          <div className="empresas-barra">
-            <label className="empresas-buscar">
-              <Icon name="search" size={15} color={T.textMut} />
-              <input type="search" value={busqueda} onChange={(ev) => setBusqueda(ev.target.value)} placeholder="Buscar por nombre o RUT…" aria-label="Buscar empresa por nombre o RUT" />
-            </label>
-            <div className="empresas-filtros" role="group" aria-label="Filtrar por estado">
-              {FILTROS.map((f) => (
-                <button key={f.id} type="button" aria-pressed={filtro === f.id}
-                  className={`empresas-filtro${filtro === f.id ? " empresas-filtro--on" : ""}${f.alerta && f.n ? " empresas-filtro--alerta" : ""}`}
-                  onClick={() => setFiltro(f.id)}>
-                  {f.alerta && f.n > 0 && <Icon name="triangle-alert" size={13} />}{f.etiqueta} · {f.n}
-                </button>
-              ))}
-            </div>
-          </div>
+          <ResumenAnillo porcentaje={porcentajeActivas} titulo="Empresas operando" sub={`${activas} de ${empresas.length} activas`}
+            alerta={sinAdmin > 0 ? `${sinAdmin} sin administrador` : null}
+            cifras={[
+              { icono: "building-2", valor: empresas.length, etiqueta: "Empresas registradas", onClick: () => setFiltro("todas") },
+              { icono: "users", valor: totalUsuarios, etiqueta: "Usuarios activos", tono: "morado" },
+              { icono: "map-pin", valor: totalInstalaciones, etiqueta: "Instalaciones" },
+              sinAdmin
+                ? { icono: "triangle-alert", valor: sinAdmin, etiqueta: "Sin administrador · ver", tono: "ambar", onClick: () => setFiltro("sinAdmin") }
+                : { icono: "circle-check", valor: 0, etiqueta: "Todas con administrador", tono: "verde" },
+            ]} />
+          <BarraFiltros busqueda={busqueda} onBusqueda={setBusqueda} placeholder="Buscar por nombre o RUT…"
+            filtros={FILTROS} filtro={filtro} onFiltro={setFiltro} />
           {visibles.length === 0 && (
-            <div className="gc-empty" role="status" style={{ color: T.textMut, fontSize: 13, padding: 24, textAlign: "center" }}>
+            <SinCoincidencias hayFiltros={!!busqueda || filtro !== "todas"} onLimpiar={() => { setBusqueda(""); setFiltro("todas"); }}>
               Ninguna empresa coincide con la búsqueda o el filtro.
-              {(busqueda || filtro !== "todas") && (
-                <div style={{ marginTop: 10 }}><Btn variant="outline" onClick={() => { setBusqueda(""); setFiltro("todas"); }}>Limpiar filtros</Btn></div>
-              )}
-            </div>
+            </SinCoincidencias>
           )}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", gap: 14 }}>
             {visibles.map((e) => {

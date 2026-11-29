@@ -9,6 +9,9 @@ import { Icon } from "../../components/ui/Icon";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { api } from "../../services/api";
 import { Aviso } from "../../components/ui/Aviso";
+import { ResumenAnillo } from "../../components/ui/ResumenAnillo";
+import { BarraFiltros } from "../../components/ui/BarraFiltros";
+import { hace as haceTiempo, fechaHora, normalizar } from "../../utils/tiempo";
 
 const ESTADOS = {
   enrolado: { texto: "Enrolado", color: "accent" },
@@ -16,19 +19,7 @@ const ESTADOS = {
   vencido: { texto: "Invitación vencida", color: "yellow" },
   revocado: { texto: "Revocado", color: "red" },
 };
-const fecha = (iso) => (iso ? new Date(iso).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }) : "—");
-
-// «hace 8 días»: más legible que una fecha; la fecha exacta queda en el tooltip.
-const hace = (iso) => {
-  if (!iso) return "sin uso";
-  const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  if (min < 1) return "ahora";
-  if (min < 60) return `hace ${min} min`;
-  if (min < 1440) return `hace ${Math.round(min / 60)} h`;
-  const d = Math.round(min / 1440);
-  return d === 1 ? "ayer" : `hace ${d} días`;
-};
-const normalizar = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const fecha = fechaHora;
 
 // Equipo principal de cada empresa: la plataforma invita por correo al administrador de gestión,
 // que lo enrola y luego invita los demás equipos desde su propio panel.
@@ -134,48 +125,18 @@ export function PlataformaDispositivos() {
         </div>
       )}
       {!cargando && (
-        <div className="empresas-resumen">
-          <div className="empresas-anillo">
-            <svg viewBox="0 0 96 96" width="96" height="96" role="img" aria-label={`${porcentaje}% de las empresas con equipo principal`}>
-              <circle cx="48" cy="48" r="38" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="9" />
-              <circle cx="48" cy="48" r="38" fill="none" stroke="#50e6cd" strokeWidth="9" strokeLinecap="round"
-                strokeDasharray={`${(porcentaje / 100) * 238.76} 238.76`} transform="rotate(-90 48 48)" />
-              <text x="48" y="54" textAnchor="middle" fill="#e6f2ee" fontSize="20" fontWeight="600" fontFamily="ui-monospace, monospace">{porcentaje}%</text>
-            </svg>
-            <div>
-              <div className="empresas-anillo__titulo">Con equipo principal</div>
-              <div className="empresas-anillo__sub">{conPrincipal} de {empresas.length} empresas</div>
-              {sinEquipo > 0 && <div className="empresas-anillo__alerta"><Icon name="triangle-alert" size={13} color={T.yellow} />{sinEquipo} sin equipo principal</div>}
-            </div>
-          </div>
-          <div className="empresas-cifras">
-            <div className="empresas-cifra">
-              <span className="empresas-cifra__icono empresas-cifra__icono--teal"><Icon name="monitor" size={16} /></span>
-              <span><b>{enrolados}</b><small>Equipos enrolados</small></span>
-            </div>
-            <div className={`empresas-cifra${pendientes ? " empresas-cifra--ambar" : ""}`}>
-              <span className={`empresas-cifra__icono empresas-cifra__icono--${pendientes ? "ambar" : "verde"}`}><Icon name={pendientes ? "clock" : "circle-check"} size={16} /></span>
-              <span><b>{pendientes}</b><small>{pendientes ? "Invitaciones pendientes" : "Sin invitaciones pendientes"}</small></span>
-            </div>
-          </div>
-        </div>
-      )}
-      {!cargando && (
-        <div className="empresas-barra">
-          <label className="empresas-buscar">
-            <Icon name="search" size={15} color={T.textMut} />
-            <input type="search" value={busqueda} onChange={(ev) => setBusqueda(ev.target.value)} placeholder="Buscar empresa o administrador…" aria-label="Buscar empresa o administrador" />
-          </label>
-          <div className="empresas-filtros" role="group" aria-label="Filtrar por situación">
-            {FILTROS.map((f) => (
-              <button key={f.id} type="button" aria-pressed={filtro === f.id}
-                className={`empresas-filtro${filtro === f.id ? " empresas-filtro--on" : ""}${f.alerta && f.n ? " empresas-filtro--alerta" : ""}`}
-                onClick={() => setFiltro(f.id)}>
-                {f.alerta && f.n > 0 && <Icon name="triangle-alert" size={13} />}{f.etiqueta} · {f.n}
-              </button>
-            ))}
-          </div>
-        </div>
+        <>
+          <ResumenAnillo porcentaje={porcentaje} titulo="Con equipo principal" sub={`${conPrincipal} de ${empresas.length} empresas`}
+            alerta={sinEquipo > 0 ? `${sinEquipo} sin equipo principal` : null}
+            cifras={[
+              { icono: "monitor", valor: enrolados, etiqueta: "Equipos enrolados" },
+              pendientes
+                ? { icono: "clock", valor: pendientes, etiqueta: "Invitaciones pendientes", tono: "ambar" }
+                : { icono: "circle-check", valor: 0, etiqueta: "Sin invitaciones pendientes", tono: "verde" },
+            ]} />
+          <BarraFiltros busqueda={busqueda} onBusqueda={setBusqueda} placeholder="Buscar empresa o administrador…"
+            filtros={FILTROS} filtro={filtro} onFiltro={setFiltro} etiquetaGrupo="Filtrar por situación" />
+        </>
       )}
       {cargando ? <Esqueleto filas={3} alto={64} /> : (
         <div className="disp-tabla-marco">
@@ -213,7 +174,7 @@ export function PlataformaDispositivos() {
                       <td>
                         {principal
                           ? <><div className="disp-tabla__nombre"><Icon name="monitor" size={14} color={T.focusText} /> {principal.destinatario?.nombre ?? empresa.administrador?.nombre ?? "Equipo principal"}</div>
-                              <div className="disp-tabla__sec" title={fecha(principal.ultimo_uso)}>Último uso {hace(principal.ultimo_uso)}</div></>
+                              <div className="disp-tabla__sec" title={fecha(principal.ultimo_uso)}>Último uso {haceTiempo(principal.ultimo_uso, "sin uso")}</div></>
                           : pendiente
                             ? <><Badge color="yellow">Invitación enviada</Badge></>
                             : <span className="disp-tabla__sec">Sin equipos registrados</span>}
@@ -237,7 +198,7 @@ export function PlataformaDispositivos() {
                         <td colSpan={3}><div className="disp-tabla__empresa" style={{ paddingLeft: 24 }}><Icon name="monitor" size={14} color={T.textMut} />{q.nombre}</div></td>
                         <td>
                           <Badge color={ESTADOS[q.estado].color}>{ESTADOS[q.estado].texto}</Badge>
-                          <div className="disp-tabla__sec" title={fecha(q.ultimo_uso)}>{[q.destinatario?.nombre, q.instalacion, q.estado === "enrolado" ? `último uso ${hace(q.ultimo_uso)}` : null].filter(Boolean).join(" · ")}</div>
+                          <div className="disp-tabla__sec" title={fecha(q.ultimo_uso)}>{[q.destinatario?.nombre, q.instalacion, q.estado === "enrolado" ? `último uso ${haceTiempo(q.ultimo_uso, "sin uso")}` : null].filter(Boolean).join(" · ")}</div>
                         </td>
                         <td className="disp-tabla__acciones"><Btn variant="rechazar" style={{ minHeight: 30, fontSize: 12 }} onClick={() => setRevocando({ empresa, equipo: q, secundario: true })}>Revocar</Btn></td>
                       </tr>
