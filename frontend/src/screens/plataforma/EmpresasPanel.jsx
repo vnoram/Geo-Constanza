@@ -8,7 +8,6 @@ import { Icon } from "../../components/ui/Icon";
 import { Btn } from "../../components/ui/Btn";
 import { Input } from "../../components/ui/Input";
 import { Badge } from "../../components/ui/Badge";
-import { KPI } from "../../components/ui/KPI";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { api } from "../../services/api";
 import { Aviso } from "../../components/ui/Aviso";
@@ -289,6 +288,7 @@ export function EmpresasPanel() {
   const totalUsuarios = empresas.reduce((n, e) => n + (e.total_usuarios ?? 0), 0);
   const totalInstalaciones = empresas.reduce((n, e) => n + (e.total_instalaciones ?? 0), 0);
   const sinAdmin = empresas.filter((e) => !tieneAdmin(e)).length;
+  const porcentajeActivas = empresas.length ? Math.round((activas / empresas.length) * 100) : 0;
   const FILTROS = [
     { id: "todas", etiqueta: "Todas", n: empresas.length, ok: () => true },
     { id: "activas", etiqueta: "Activas", n: activas, ok: (e) => e.estado === "activa" },
@@ -322,12 +322,38 @@ export function EmpresasPanel() {
         </div>
       ) : (
         <>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
-            <KPI label="Empresas" value={empresas.length} sub="registradas" />
-            <KPI label="Activas" value={activas} sub={suspendidas ? `${suspendidas} suspendida(s)` : "todas operando"} accent={T.accent} />
-            <KPI label="Usuarios activos" value={totalUsuarios} sub="en toda la plataforma" />
-            <KPI label="Instalaciones" value={totalInstalaciones} sub="registradas" />
-            <KPI label="Sin administrador" value={sinAdmin} sub={sinAdmin ? "requieren un admin" : "todas con admin"} accent={sinAdmin ? T.yellow : undefined} />
+          <div className="empresas-resumen">
+            <div className="empresas-anillo">
+              <svg viewBox="0 0 96 96" width="96" height="96" role="img" aria-label={`${porcentajeActivas}% de las empresas operando`}>
+                <circle cx="48" cy="48" r="38" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="9" />
+                <circle cx="48" cy="48" r="38" fill="none" stroke="#50e6cd" strokeWidth="9" strokeLinecap="round"
+                  strokeDasharray={`${(porcentajeActivas / 100) * 238.76} 238.76`} transform="rotate(-90 48 48)" />
+                <text x="48" y="54" textAnchor="middle" fill="#e6f2ee" fontSize="20" fontWeight="600" fontFamily="ui-monospace, monospace">{porcentajeActivas}%</text>
+              </svg>
+              <div>
+                <div className="empresas-anillo__titulo">Empresas operando</div>
+                <div className="empresas-anillo__sub">{activas} de {empresas.length} activas</div>
+                {sinAdmin > 0 && <div className="empresas-anillo__alerta"><Icon name="triangle-alert" size={13} color={T.yellow} />{sinAdmin} sin administrador</div>}
+              </div>
+            </div>
+            <div className="empresas-cifras">
+              {[
+                { icono: "building-2", valor: empresas.length, etiqueta: "Empresas registradas", tono: "teal", filtro: "todas" },
+                { icono: "users", valor: totalUsuarios, etiqueta: "Usuarios activos", tono: "morado" },
+                { icono: "map-pin", valor: totalInstalaciones, etiqueta: "Instalaciones", tono: "teal" },
+                { icono: sinAdmin ? "triangle-alert" : "circle-check", valor: sinAdmin, etiqueta: sinAdmin ? "Sin administrador · ver" : "Todas con administrador", tono: sinAdmin ? "ambar" : "verde", filtro: sinAdmin ? "sinAdmin" : null },
+              ].map((c) => {
+                const contenido = (
+                  <>
+                    <span className={`empresas-cifra__icono empresas-cifra__icono--${c.tono}`}><Icon name={c.icono} size={16} /></span>
+                    <span><b>{c.valor}</b><small>{c.etiqueta}</small></span>
+                  </>
+                );
+                return c.filtro
+                  ? <button key={c.etiqueta} type="button" className={`empresas-cifra empresas-cifra--${c.tono}`} onClick={() => setFiltro(c.filtro)}>{contenido}</button>
+                  : <div key={c.etiqueta} className="empresas-cifra">{contenido}</div>;
+              })}
+            </div>
           </div>
           <div className="empresas-barra">
             <label className="empresas-buscar">

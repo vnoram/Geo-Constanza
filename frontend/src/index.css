@@ -1534,3 +1534,28 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
 .empresas-filtro--alerta { color: #f3a46b; border-color: rgba(243, 164, 107, 0.4); }
 .empresas-filtro--alerta.empresas-filtro--on { background: rgba(243, 164, 107, 0.14); border-color: #f3a46b; }
 .empresas-filtro:focus-visible { outline: 2px solid var(--gc-focus, #3E9A72); outline-offset: 2px; }
+
+/* Panel de empresas: resumen con anillo y cifras */
+.empresas-resumen { display: grid; grid-template-columns: minmax(260px, 300px) 1fr; gap: 12px; margin-bottom: 16px; }
+.empresas-anillo { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 12px; background: linear-gradient(160deg, rgba(16, 46, 40, 0.9), rgba(13, 40, 35, 0.9)); border: 1px solid rgba(62, 154, 114, 0.28); }
+.empresas-anillo svg { flex: none; }
+.empresas-anillo circle { transition: stroke-dasharray 0.6s ease; }
+.empresas-anillo__titulo { font-weight: 700; font-size: 15px; color: #e6f2ee; }
+.empresas-anillo__sub { font-size: 12px; color: #8fa8a0; margin-top: 3px; }
+.empresas-anillo__alerta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #f3a46b; margin-top: 8px; }
+.empresas-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.empresas-cifra { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; text-align: left; color: #e6f2ee; font-family: var(--font-ui); background: rgba(16, 46, 40, 0.8); border: 1px solid rgba(62, 154, 114, 0.25); }
+button.empresas-cifra { cursor: pointer; }
+button.empresas-cifra:hover { border-color: rgba(80, 230, 205, 0.55); }
+button.empresas-cifra:focus-visible { outline: 2px solid var(--gc-focus, #3E9A72); outline-offset: 2px; }
+.empresas-cifra b { display: block; font: 600 24px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.empresas-cifra small { display: block; margin-top: 4px; font-size: 11.5px; color: #8fa8a0; }
+.empresas-cifra--ambar { border-color: rgba(243, 164, 107, 0.5); box-shadow: 0 0 22px rgba(243, 164, 107, 0.1); }
+.empresas-cifra--ambar b { color: #f3a46b; }
+.empresas-cifra__icono { flex: none; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; }
+.empresas-cifra__icono--teal { background: rgba(80, 230, 205, 0.12); color: #50e6cd; }
+.empresas-cifra__icono--morado { background: rgba(122, 78, 191, 0.22); color: #c9b8f0; }
+.empresas-cifra__icono--ambar { background: rgba(243, 164, 107, 0.18); color: #f3a46b; }
+.empresas-cifra__icono--verde { background: rgba(62, 154, 114, 0.2); color: #8be0b4; }
+@media (max-width: 900px) { .empresas-resumen { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .empresas-anillo circle { transition: none; } }
