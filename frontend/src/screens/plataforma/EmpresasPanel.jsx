@@ -340,56 +340,55 @@ export function EmpresasPanel() {
               Ninguna empresa coincide con la búsqueda o el filtro.
             </SinCoincidencias>
           )}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", gap: 14 }}>
-            {visibles.map((e) => {
-              const admin = e.administradores?.find((a) => a.estado === "activo");
-              const activa = e.estado === "activa";
-              return (
-                <Aparecer elemento="article" grupo="plataforma/EmpresasPanel:15041" key={e.id} aria-label={e.nombre} style={{
-                  background: T.bgCard, border: `1px solid ${T.border}`, borderLeft: `3px solid ${activa && admin ? T.accent : T.yellow}`,
-                  borderRadius: T.radius, padding: 16, display: "flex", flexDirection: "column", gap: 14, opacity: activa ? 1 : 0.8,
-                }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, fontSize: 15, overflowWrap: "anywhere" }}>{e.nombre}</div>
-                      <div style={{ fontFamily: FONT.mono, fontSize: 12, color: T.textSec, marginTop: 3 }}>{e.rut}</div>
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
-                      <Badge color={activa ? "accent" : "yellow"}>{activa ? "Activa" : "Suspendida"}</Badge>
-                      <Badge color="focus">{etiquetaPlan(e.plan)}</Badge>
-                    </div>
-                  </div>
-
-                  <div style={{ display: "flex", gap: 10, alignItems: "center", background: T.bgInput, borderRadius: T.radius, padding: "10px 12px" }}>
-                    <Icon name="user-round" size={18} color={admin ? T.focusText : T.textMut} />
-                    <div style={{ minWidth: 0 }}>
-                      {admin ? <>
-                        <div style={{ fontSize: 13, fontWeight: 600 }}>{admin.nombre}</div>
-                        <div style={{ fontSize: 11, color: T.textMut, overflowWrap: "anywhere" }}>{admin.email}</div>
-                      </> : <div style={{ fontSize: 13, color: T.yellow, display: "flex", alignItems: "center", gap: 6 }}><Icon name="triangle-alert" size={14} color={T.yellow} />Sin administrador activo</div>}
-                    </div>
-                  </div>
-
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
-                    {[["Usuarios", e.total_usuarios], ["Instalaciones", e.total_instalaciones ?? 0], ["Creada", fechaCorta(e.created_at)]].map(([etiqueta, valor]) => (
-                      <div key={etiqueta}>
-                        <div style={{ fontSize: 11, color: T.textMut }}>{etiqueta}</div>
-                        <div style={{ fontFamily: FONT.mono, fontSize: etiqueta === "Creada" ? 12 : 18, marginTop: 2 }}>{valor}</div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: "auto" }}>
-                    {accion("pencil", "Editar", () => setDialogo({ tipo: "empresa", empresa: e }), "verde")}
-                    {admin
-                      ? accion("user-round", "Admin", () => setDialogo({ tipo: "gestionAdmin", empresa: e, admin }), "morado")
-                      : accion("plus", "Crear admin", () => setDialogo({ tipo: "admin", empresa: e }), "morado")}
-                    {accion(activa ? "ban" : "check", activa ? "Suspender" : "Reactivar", () => setDialogo({ tipo: "estado", empresa: e }), activa ? "naranja" : "verde")}
-                  </div>
-                </Aparecer>
-              );
-            })}
-          </div>
+          {visibles.length > 0 && (
+            <div className="disp-tabla-marco">
+              <table className="disp-tabla">
+                <thead>
+                  <tr>
+                    <th scope="col">Empresa</th><th scope="col">Estado</th><th scope="col">Administrador de gestión</th>
+                    <th scope="col">Usuarios</th><th scope="col">Instalaciones</th><th scope="col">Creada</th>
+                    <th scope="col"><span className="disp-tabla__sr">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibles.map((e) => {
+                    const admin = e.administradores?.find((a) => a.estado === "activo");
+                    const activa = e.estado === "activa";
+                    return (
+                      <tr key={e.id} className={`disp-tabla__fila ${!activa ? "disp-tabla__fila--suspendida" : admin ? "disp-tabla__fila--operativa" : "disp-tabla__fila--sinEquipo"}`}>
+                        <td>
+                          <div className="disp-tabla__nombre">{e.nombre}</div>
+                          <div className="disp-tabla__sec" style={{ fontFamily: FONT.mono }}>{e.rut}</div>
+                        </td>
+                        <td>
+                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                            <Badge color={activa ? "accent" : "yellow"}>{activa ? "Activa" : "Suspendida"}</Badge>
+                            <Badge color="focus">{etiquetaPlan(e.plan)}</Badge>
+                          </div>
+                        </td>
+                        <td>
+                          {admin ? <>
+                            <div>{admin.nombre}</div>
+                            <div className="disp-tabla__sec">{admin.email}</div>
+                          </> : <span className="disp-tabla__alerta"><Icon name="triangle-alert" size={14} color={T.yellow} /> Sin administrador activo</span>}
+                        </td>
+                        <td style={{ fontFamily: FONT.mono }}>{e.total_usuarios ?? 0}</td>
+                        <td style={{ fontFamily: FONT.mono }}>{e.total_instalaciones ?? 0}</td>
+                        <td className="disp-tabla__sec" style={{ marginTop: 0 }}>{fechaCorta(e.created_at)}</td>
+                        <td className="disp-tabla__acciones">
+                          {accion("pencil", "Editar", () => setDialogo({ tipo: "empresa", empresa: e }), "verde")}
+                          {admin
+                            ? accion("user-round", "Admin", () => setDialogo({ tipo: "gestionAdmin", empresa: e, admin }), "morado")
+                            : accion("plus", "Crear admin", () => setDialogo({ tipo: "admin", empresa: e }), "morado")}
+                          {accion(activa ? "ban" : "check", activa ? "Suspender" : "Reactivar", () => setDialogo({ tipo: "estado", empresa: e }), activa ? "naranja" : "verde")}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </>
       )}
 

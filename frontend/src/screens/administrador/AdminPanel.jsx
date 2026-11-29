@@ -7,7 +7,7 @@ import { leerSesion } from "../../services/almacenSesion";
 import { io } from "socket.io-client";
 import { leerDeviceToken } from "../../services/dispositivos";
 import { T, FONT } from "../../theme/theme";
-import { KPI } from "../../components/ui/KPI";
+import { ResumenAnillo } from "../../components/ui/ResumenAnillo";
 import { SubHeader } from "../../components/ui/SubHeader";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { useAuth } from "../../context/authCtx";
@@ -300,14 +300,6 @@ function SocketBadge({ status }) {
   );
 }
 
-function MiniStat({ value, label, color }) {
-  return (
-    <div className="central-panel__metric" style={{ background: T.bgCard, border: `1px solid ${T.border}`, borderLeft: `3px solid ${color}`, borderRadius: T.radius, padding: "12px 14px", display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
-      <span style={{ fontSize: 12, color: T.textSec }}>{label}</span>
-      <span style={{ fontSize: 22, fontWeight: 500, color, fontFamily: FONT.mono, fontVariantNumeric: "tabular-nums" }}>{value ?? "—"}</span>
-    </div>
-  );
-}
 
 // ─── PANTALLA PRINCIPAL ──────────────────────────────────────────
 export function AdminPanel({ onAbrirNovedad }) {
@@ -400,15 +392,15 @@ export function AdminPanel({ onAbrirNovedad }) {
       </div>
 
       {/* Indicadores: datos cacheados al instante; "—" solo si aún no hay nada */}
-      <div className="central-kpis">
-        <KPI label="Guardias"      value={k?.guardiasEnPauta     ?? (loading ? "…" : "—")} sub="en pauta" />
-        <KPI label="Instalaciones" value={k?.instalacionesActivas ?? (loading ? "…" : "—")} sub="operativas" />
-        <KPI label="Novedades"     value={k?.novedadesAbiertas   ?? (loading ? "…" : "—")} sub="abiertas" accent={n > 0 ? T.alert : undefined} />
-        <KPI label="Cobertura"     value={k ? `${k.coberturaDia ?? 0}%` : (loading ? "…" : "—")} sub="hoy" accent={T.accent} />
-        {stats && <MiniStat value={(stats.presentes ?? 0) + (stats.tardios ?? 0)} label="Presentes" color={T.accent} />}
-        {stats && <MiniStat value={stats.tardios}   label="Con retraso" color={T.yellow} />}
-        {stats && <MiniStat value={stats.faltantes} label="Faltantes" color={T.alert} />}
-      </div>
+      <ResumenAnillo porcentaje={k?.coberturaDia ?? 0} titulo="Cobertura de hoy"
+        sub={stats ? `${(stats.presentes ?? 0) + (stats.tardios ?? 0)} presentes · ${stats.tardios ?? 0} con retraso` : (loading ? "Cargando…" : "Sin datos")}
+        alerta={!!stats?.faltantes}
+        cifras={[
+          { icono: "users", valor: k?.guardiasEnPauta ?? (loading ? "…" : "—"), etiqueta: "Guardias en pauta" },
+          { icono: "factory", valor: k?.instalacionesActivas ?? (loading ? "…" : "—"), etiqueta: "Instalaciones operativas", tono: "morado" },
+          { icono: "triangle-alert", valor: k?.novedadesAbiertas ?? (loading ? "…" : "—"), etiqueta: "Novedades abiertas", tono: n > 0 ? "ambar" : "verde" },
+          { icono: "clock", valor: stats?.faltantes ?? "—", etiqueta: "Faltantes", tono: stats?.faltantes ? "ambar" : "verde" },
+        ]} />
 
       {/* El mapa es la pieza principal; los gráficos van en la columna lateral */}
       <div className="central-grid">
