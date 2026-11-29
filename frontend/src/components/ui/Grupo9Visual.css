@@ -64,7 +64,7 @@
 /* Ficha de la instalación seleccionada (fuera del mapa). Por defecto va antes de la leyenda; con pantalla
    ancha usa el espacio libre a la izquierda de la leyenda, entre el menú y el contenido. */
 .g9-mapa-layout .admin-map-ficha {
-  flex: 0 0 340px;
+  flex: 0 0 300px;
 }
 
 @media (min-width: 1800px) {
@@ -76,7 +76,7 @@
     position: absolute;
     top: 0;
     right: calc(100% + 12px);
-    width: 340px;
+    width: 300px;
     flex: none;
   }
 }
@@ -253,6 +253,6 @@
 }
 
 /* Con la ficha abierta, en pantallas medianas la leyenda cede el sitio para que el mapa no baje de fila. */
-@media (max-width: 1599px) {
+@media (min-width: 0px) {
   .g9-mapa-layout:has(.admin-map-ficha) .admin-map-legend { display: none !important; }
 }
