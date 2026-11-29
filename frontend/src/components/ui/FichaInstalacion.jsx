@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { T } from "../../theme/theme";
 import { Icon } from "./Icon";
 import { API_URL as API_BASE } from "../../config/api";
@@ -26,11 +27,14 @@ export function PanelInstalacion({ inst, color, token, onCerrar, onAbrirNovedad 
   // El resultado vale solo para la instalación que lo pidió; al cambiar de instalación vuelve a "cargando".
   const listo = estado.id === inst.id;
   const data = listo ? estado.data : null;
+  // Si la pantalla trae un hueco propio (columna de gráficos), las novedades se muestran allí; si no, bajo la ficha.
+  const slot = document.getElementById("slot-novedades-instalacion");
+  const novedades = (d) => <NovedadesInstalacion nov={d.novedades_abiertas} onAbrir={onAbrirNovedad} />;
 
   return (
     <div className="ficha-pila">
       <FichaInstalacion inst={inst} color={color} data={data} cargando={!listo} error={listo && estado.error} onCerrar={onCerrar} />
-      {data && <NovedadesInstalacion nov={data.novedades_abiertas} onAbrir={onAbrirNovedad} />}
+      {data && (slot ? createPortal(novedades(data), slot) : novedades(data))}
     </div>
   );
 }

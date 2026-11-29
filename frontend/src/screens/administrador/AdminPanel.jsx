@@ -450,6 +450,9 @@ export function AdminPanel({ onAbrirNovedad }) {
               <GraficoDonut presentes={stats.presentes} tardios={stats.tardios} faltantes={stats.faltantes} />
             </div>
           )}
+
+          {/* Hueco para las novedades abiertas de la instalación elegida (las pinta PanelInstalacion) */}
+          <div id="slot-novedades-instalacion" style={{ gridColumn: "1 / -1" }} />
         </aside>
       </div>
 
