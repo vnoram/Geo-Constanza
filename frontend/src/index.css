@@ -1559,3 +1559,26 @@ button.empresas-cifra:focus-visible { outline: 2px solid var(--gc-focus, #3E9A72
 .empresas-cifra__icono--verde { background: rgba(62, 154, 114, 0.2); color: #8be0b4; }
 @media (max-width: 900px) { .empresas-resumen { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .empresas-anillo circle { transition: none; } }
+
+/* Dispositivos: tabla de empresas */
+.disp-tabla-marco { overflow-x: auto; border-radius: 12px; border: 1px solid rgba(62, 154, 114, 0.28); background: rgba(16, 46, 40, 0.7); }
+.disp-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.disp-tabla th { text-align: left; font-weight: 500; font-size: 11.5px; color: #7fa097; padding: 11px 14px; border-bottom: 1px solid rgba(62, 154, 114, 0.25); white-space: nowrap; }
+.disp-tabla td { padding: 12px 14px; vertical-align: middle; border-bottom: 1px solid rgba(62, 154, 114, 0.12); }
+.disp-tabla tbody tr:last-child td { border-bottom: none; }
+.disp-tabla__fila--sinEquipo td:first-child { box-shadow: inset 3px 0 0 #f3a46b; }
+.disp-tabla__fila--suspendida { opacity: 0.8; }
+.disp-tabla__fila--suspendida td:first-child { box-shadow: inset 3px 0 0 #E86A2A; }
+.disp-tabla__fila--operativa td:first-child { box-shadow: inset 3px 0 0 #3E9A72; }
+.disp-tabla__empresa { display: flex; align-items: center; gap: 8px; }
+.disp-tabla__empresa b { font-size: 14px; }
+.disp-tabla__nombre { display: flex; align-items: center; gap: 4px; font-weight: 600; }
+.disp-tabla__sec { font-size: 11.5px; color: #8fa8a0; margin-top: 2px; overflow-wrap: anywhere; }
+.disp-tabla__alerta { display: inline-flex; align-items: center; gap: 6px; color: #f3a46b; font-size: 12.5px; }
+.disp-tabla__acciones { text-align: right; white-space: nowrap; }
+.disp-tabla__acciones > * { margin-left: 8px; }
+.disp-tabla__mas { display: inline-flex; align-items: center; gap: 4px; margin: 4px 0 0 24px; padding: 0; background: none; border: none; color: #8fa8a0; font: 11.5px var(--font-ui); cursor: pointer; }
+.disp-tabla__mas:hover, .disp-tabla__mas:focus-visible { color: #50e6cd; }
+.disp-tabla__sub td { background: rgba(5, 32, 28, 0.35); }
+.disp-tabla__vacio { text-align: center; color: #8fa8a0; padding: 24px !important; }
+.disp-tabla__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
