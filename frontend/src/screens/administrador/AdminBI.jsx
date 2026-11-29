@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
 import { FONT, T } from "../../theme/theme";
-import { KPI } from "../../components/ui/KPI";
+import { ResumenAnillo } from "../../components/ui/ResumenAnillo";
 import { Badge } from "../../components/ui/Badge";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { Btn } from "../../components/ui/Btn";
@@ -83,7 +83,7 @@ export function AdminBI() {
   // Guardias que deberían estar trabajando: turnos ya iniciados, sin contar vacaciones ni ausencias aprobadas
   const iniciados = (estado?.totalTurnos ?? 0) - (estado?.porIniciar ?? 0) - (estado?.conAusencia ?? 0);
   const instalaciones = useMemo(() => agruparPorInstalacion(mensual), [mensual]);
-  const [orden, setOrden] = useState([]);
+  const [orden, setOrden] = useState([{ id: "cobertura", desc: false }]); // primero lo más bajo
   const columnas = useMemo(() => [
     { accessorKey: "instalacion", header: "Instalación" },
     { accessorKey: "guardias", header: "Guardias" },
@@ -113,6 +113,7 @@ export function AdminBI() {
     turnos: t.turnos + f.turnos_programados, turnos_cubiertos: t.turnos_cubiertos + f.turnos_cubiertos,
     novedades: t.novedades + f.novedades, retraso: t.retraso + f.promedio_retraso_min * f.turnos_cubiertos,
   }), { turnos: 0, turnos_cubiertos: 0, novedades: 0, retraso: 0 }), [mensual]);
+  const bajas = instalaciones.filter((i) => i.cobertura < 70).length;
   const anios = [hoy.getFullYear(), hoy.getFullYear() - 1];
 
   return (
@@ -121,13 +122,16 @@ export function AdminBI() {
       {error && <div style={{ ...card, color: T.red, marginBottom: 12, fontSize: 13 }}>{error}</div>}
 
       <h3 style={titulo}>Hoy</h3>
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}>
-        <KPI label="Turnos de hoy" value={estado?.totalTurnos ?? "—"} />
-        <KPI label="Asistencia" value={estado && iniciados > 0 ? `${pct(asistieron, iniciados)}%` : "—"} sub={estado ? `${asistieron} de ${iniciados} guardias` : ""} accent={T.accent} />
-        <KPI label="Puntualidad" value={estado && asistieron > 0 ? `${pct(estado.presentes, asistieron)}%` : "—"} sub={estado ? `${estado.tardios} llegaron tarde` : ""} accent={estado?.tardios ? T.yellow : T.accent} />
-        <KPI label="Ausentes" value={estado?.ausentes ?? "—"} accent={estado?.ausentes ? T.red : undefined} />
-        <KPI label="Por iniciar" value={estado?.porIniciar ?? "—"} />
-      </div>
+      <ResumenAnillo porcentaje={estado && iniciados > 0 ? pct(asistieron, iniciados) : 0} titulo="Asistencia de hoy"
+        sub={!estado ? "Cargando…" : iniciados > 0 ? `${asistieron} de ${iniciados} guardias con turno iniciado` : "Aún no inicia ningún turno"}
+        alerta={!!estado?.ausentes}
+        cifras={[
+          { icono: "calendar-days", valor: estado?.totalTurnos ?? "—", etiqueta: "Turnos de hoy" },
+          { icono: "triangle-alert", valor: estado?.ausentes ?? "—", etiqueta: "Ausentes", tono: estado?.ausentes ? "ambar" : "verde" },
+          { icono: "clock", valor: estado?.porIniciar ?? "—", etiqueta: "Por iniciar" },
+          { icono: "user-round-check", valor: estado && asistieron > 0 ? `${pct(estado.presentes, asistieron)}%` : "—", etiqueta: estado?.tardios ? `Puntualidad · ${estado.tardios} tarde` : "Puntualidad", tono: estado?.tardios ? "ambar" : "verde" },
+        ]} />
+      <div style={{ marginBottom: 20 }} />
 
       <div style={{ ...card, marginBottom: 20 }}>
         <h3 style={titulo}>Novedades de los últimos 7 días</h3>
@@ -144,24 +148,27 @@ export function AdminBI() {
           <Selector etiqueta="Año" value={anio} onChange={setAnio} opciones={anios.map((x) => ({ valor: x, etiqueta: String(x) }))} />
         </div>
       </div>
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-        <KPI label="Cobertura" value={`${pct(totales.turnos_cubiertos, totales.turnos)}%`} sub={`${totales.turnos_cubiertos} de ${totales.turnos} turnos`} accent={T.accent} />
-        <KPI label="Retraso promedio" value={totales.turnos_cubiertos ? `${Math.round(totales.retraso / totales.turnos_cubiertos)} min` : "—"} />
-        <KPI label="Novedades" value={totales.novedades} />
-      </div>
-      <div style={{ ...card, padding: 0, overflowX: "auto" }}>
+      <ResumenAnillo porcentaje={pct(totales.turnos_cubiertos, totales.turnos)} titulo={`Cobertura ${trimestral ? "del trimestre" : "del mes"}`}
+        sub={`${totales.turnos_cubiertos} de ${totales.turnos} turnos cubiertos`} alerta={bajas > 0}
+        cifras={[
+          { icono: "clock", valor: totales.turnos_cubiertos ? `${Math.round(totales.retraso / totales.turnos_cubiertos)} min` : "—", etiqueta: "Retraso promedio" },
+          { icono: "bell", valor: totales.novedades, etiqueta: "Novedades" },
+          { icono: "triangle-alert", valor: bajas, etiqueta: "Instalaciones bajo 70%", tono: bajas ? "ambar" : "verde" },
+        ]} />
+      <div style={{ marginBottom: 12 }} />
+      <div className="disp-tabla-marco">
         {cargando ? <Esqueleto filas={4} alto={16} />
           : mensual.length === 0 ? <div style={{ padding: 16, fontSize: 12, color: T.textMut }}>No hay turnos programados en {periodo}.</div>
           : (
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, color: T.text }}>
+            <table className="disp-tabla">
               <thead>
                 {tabla.getHeaderGroups().map((grupo) => (
-                  <tr key={grupo.id} style={{ color: T.textSec, textAlign: "left" }}>
+                  <tr key={grupo.id}>
                     {grupo.headers.map((h) => {
                       const orden = h.column.getIsSorted();
                       return (
                         <th key={h.id} aria-sort={orden === "asc" ? "ascending" : orden === "desc" ? "descending" : "none"}
-                          style={{ padding: 0, fontWeight: 600, borderBottom: `1px solid ${T.border}`, whiteSpace: "nowrap" }}>
+                          style={{ padding: 0 }}>
                           <button type="button" onClick={h.column.getToggleSortingHandler()} style={{
                             display: "flex", alignItems: "center", gap: 4, width: "100%", padding: "10px 14px", background: "none", border: 0,
                             color: orden ? T.text : T.textSec, font: "inherit", fontWeight: 600, cursor: "pointer", textAlign: "left",
@@ -179,14 +186,15 @@ export function AdminBI() {
                 {tabla.getRowModel().rows.map((fila) => {
                   const f = fila.original;
                   return (
-                    <tr key={f.instalacion_id} role="button" tabIndex={0} onClick={() => setInstSel(f.instalacion_id)}
+                    <tr key={f.instalacion_id} role="button" tabIndex={0}
+                      className={`disp-tabla__fila disp-tabla__fila--click ${f.cobertura >= 90 ? "disp-tabla__fila--operativa" : f.cobertura >= 70 ? "disp-tabla__fila--sinEquipo" : "disp-tabla__fila--suspendida"}`} onClick={() => setInstSel(f.instalacion_id)}
                       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setInstSel(f.instalacion_id); } }}
-                      style={{ cursor: "pointer" }}>
-                      <td style={{ padding: "10px 14px", borderBottom: `1px solid ${T.border}`, fontWeight: 600, maxWidth: 240 }}>
+                      >
+                      <td style={{ fontWeight: 600, maxWidth: 240 }}>
                         <Tip texto={f.instalacion}><span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.instalacion}</span></Tip>
                       </td>
-                      <td style={{ padding: "10px 14px", borderBottom: `1px solid ${T.border}`, fontFamily: FONT.mono }}>{f.guardias}</td>
-                      <td style={{ padding: "10px 14px", borderBottom: `1px solid ${T.border}`, minWidth: 140 }}>
+                      <td style={{ fontFamily: FONT.mono }}>{f.guardias}</td>
+                      <td style={{ minWidth: 140 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                           <Tip texto={`${f.turnos_cubiertos} de ${f.turnos_programados} turnos cubiertos`}>
                             <div style={{ flex: 1 }}><Barra valor={f.cobertura} max={100} color={f.cobertura >= 90 ? T.accent : f.cobertura >= 70 ? T.yellow : T.red} /></div>
@@ -194,12 +202,12 @@ export function AdminBI() {
                           <span style={{ fontFamily: FONT.mono, width: 38, textAlign: "right" }}>{f.cobertura}%</span>
                         </div>
                       </td>
-                      <td style={{ padding: "10px 14px", borderBottom: `1px solid ${T.border}`, fontFamily: FONT.mono }}>{f.turnos_cubiertos}/{f.turnos_programados}</td>
+                      <td style={{ fontFamily: FONT.mono }}>{f.turnos_cubiertos}/{f.turnos_programados}</td>
                       <td style={{ padding: "10px 14px", borderBottom: `1px solid ${T.border}` }}>
                         {f.turnos_cubiertos === 0 ? "—" : f.promedio_retraso_min > 0 ? <Badge color="yellow">{f.promedio_retraso_min} min</Badge> : <Badge color="accent">Puntual</Badge>}
                       </td>
-                      <td style={{ padding: "10px 14px", borderBottom: `1px solid ${T.border}`, fontFamily: FONT.mono }}>{f.turnos_cubiertos === 0 ? "—" : `${f.promedio_horas} h`}</td>
-                      <td style={{ padding: "10px 14px", borderBottom: `1px solid ${T.border}`, fontFamily: FONT.mono }}>{f.novedades}</td>
+                      <td style={{ fontFamily: FONT.mono }}>{f.turnos_cubiertos === 0 ? "—" : `${f.promedio_horas} h`}</td>
+                      <td style={{ fontFamily: FONT.mono }}>{f.novedades}</td>
                     </tr>
                   );
                 })}

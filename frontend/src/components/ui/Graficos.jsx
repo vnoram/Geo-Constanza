@@ -35,7 +35,7 @@ export function GraficoNovedades({ semana, alto = 180, leyenda = true }) {
         <ResponsiveContainer>
           <BarChart data={datos} margin={{ top: 6, right: 4, left: -22, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke={T.border} strokeDasharray="3 3" />
-            {diaHoy && <ReferenceArea x1={diaHoy} x2={diaHoy} fill={T.accent} fillOpacity={0.12} stroke={T.accent} strokeOpacity={0.35} />}
+            {diaHoy && <ReferenceArea x1={diaHoy} x2={diaHoy} fill={T.accent} fillOpacity={0.06} strokeOpacity={0} />}
             <XAxis dataKey="dia" tickLine={false} axisLine={false} tick={(p) => <EtiquetaDia {...p} hoy={diaHoy} texto="hoy" />} />
             <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={eje} />
             <Tooltip cursor={{ fill: T.bgHover ?? "rgba(255,255,255,0.04)" }} contentStyle={cajaTooltip} itemStyle={{ color: T.text }} labelStyle={{ color: T.textSec, textTransform: "capitalize" }}
