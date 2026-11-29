@@ -20,6 +20,9 @@ const PLANES = [
 ];
 const etiquetaPlan = (plan) => PLANES.find((p) => p.value === plan)?.label ?? plan;
 const fechaCorta = (iso) => (iso ? new Date(iso).toLocaleDateString("es-CL") : "—");
+// Texto sin tildes, mayúsculas ni puntuación del RUT, para buscar de forma tolerante.
+const normalizar = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[.\s]/g, "").toLowerCase();
+const tieneAdmin = (e) => !!e.administradores?.some((a) => a.estado === "activo");
 
 // ─── Cuadro de diálogo base ──────────────────────────────────────
 function Dialogo({ titulo, subtitulo, onClose, children }) {
@@ -257,6 +260,8 @@ export function EmpresasPanel() {
   const [error, setError] = useState("");
   const [dialogo, setDialogo] = useState(null); // { tipo: 'empresa'|'admin'|'estado', empresa? }
   const [aviso, setAviso] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  const [filtro, setFiltro] = useState("todas"); // 'todas' | 'activas' | 'suspendidas' | 'sinAdmin'
 
   const cargar = useCallback(async () => {
     setError("");
@@ -283,7 +288,16 @@ export function EmpresasPanel() {
   const suspendidas = empresas.length - activas;
   const totalUsuarios = empresas.reduce((n, e) => n + (e.total_usuarios ?? 0), 0);
   const totalInstalaciones = empresas.reduce((n, e) => n + (e.total_instalaciones ?? 0), 0);
-  const sinAdmin = empresas.filter((e) => !e.administradores?.some((a) => a.estado === "activo")).length;
+  const sinAdmin = empresas.filter((e) => !tieneAdmin(e)).length;
+  const FILTROS = [
+    { id: "todas", etiqueta: "Todas", n: empresas.length, ok: () => true },
+    { id: "activas", etiqueta: "Activas", n: activas, ok: (e) => e.estado === "activa" },
+    { id: "suspendidas", etiqueta: "Suspendidas", n: suspendidas, ok: (e) => e.estado !== "activa" },
+    { id: "sinAdmin", etiqueta: "Sin admin", n: sinAdmin, ok: (e) => !tieneAdmin(e), alerta: true },
+  ];
+  const termino = normalizar(busqueda);
+  const filtroActual = FILTROS.find((f) => f.id === filtro) ?? FILTROS[0];
+  const visibles = empresas.filter((e) => filtroActual.ok(e) && (!termino || normalizar(`${e.nombre} ${e.rut}`).includes(termino)));
   const accion = (icono, etiqueta, onClick, tono = "verde") => (
     <button className={`touch-target gc-accion-btn gc-accion-btn--${tono}`} onClick={onClick} title={etiqueta} aria-label={etiqueta} style={{
       background: "transparent", border: `1px solid ${T.border}`, borderRadius: T.radius, color: T.text,
@@ -315,13 +329,36 @@ export function EmpresasPanel() {
             <KPI label="Instalaciones" value={totalInstalaciones} sub="registradas" />
             <KPI label="Sin administrador" value={sinAdmin} sub={sinAdmin ? "requieren un admin" : "todas con admin"} accent={sinAdmin ? T.yellow : undefined} />
           </div>
+          <div className="empresas-barra">
+            <label className="empresas-buscar">
+              <Icon name="search" size={15} color={T.textMut} />
+              <input type="search" value={busqueda} onChange={(ev) => setBusqueda(ev.target.value)} placeholder="Buscar por nombre o RUT…" aria-label="Buscar empresa por nombre o RUT" />
+            </label>
+            <div className="empresas-filtros" role="group" aria-label="Filtrar por estado">
+              {FILTROS.map((f) => (
+                <button key={f.id} type="button" aria-pressed={filtro === f.id}
+                  className={`empresas-filtro${filtro === f.id ? " empresas-filtro--on" : ""}${f.alerta && f.n ? " empresas-filtro--alerta" : ""}`}
+                  onClick={() => setFiltro(f.id)}>
+                  {f.alerta && f.n > 0 && <Icon name="triangle-alert" size={13} />}{f.etiqueta} · {f.n}
+                </button>
+              ))}
+            </div>
+          </div>
+          {visibles.length === 0 && (
+            <div className="gc-empty" role="status" style={{ color: T.textMut, fontSize: 13, padding: 24, textAlign: "center" }}>
+              Ninguna empresa coincide con la búsqueda o el filtro.
+              {(busqueda || filtro !== "todas") && (
+                <div style={{ marginTop: 10 }}><Btn variant="outline" onClick={() => { setBusqueda(""); setFiltro("todas"); }}>Limpiar filtros</Btn></div>
+              )}
+            </div>
+          )}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", gap: 14 }}>
-            {empresas.map((e) => {
+            {visibles.map((e) => {
               const admin = e.administradores?.find((a) => a.estado === "activo");
               const activa = e.estado === "activa";
               return (
                 <Aparecer elemento="article" grupo="plataforma/EmpresasPanel:15041" key={e.id} aria-label={e.nombre} style={{
-                  background: T.bgCard, border: `1px solid ${T.border}`, borderLeft: `3px solid ${activa ? T.accent : T.yellow}`,
+                  background: T.bgCard, border: `1px solid ${T.border}`, borderLeft: `3px solid ${activa && admin ? T.accent : T.yellow}`,
                   borderRadius: T.radius, padding: 16, display: "flex", flexDirection: "column", gap: 14, opacity: activa ? 1 : 0.8,
                 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
@@ -341,7 +378,7 @@ export function EmpresasPanel() {
                       {admin ? <>
                         <div style={{ fontSize: 13, fontWeight: 600 }}>{admin.nombre}</div>
                         <div style={{ fontSize: 11, color: T.textMut, overflowWrap: "anywhere" }}>{admin.email}</div>
-                      </> : <div style={{ fontSize: 13, color: T.yellow }}>Sin administrador activo</div>}
+                      </> : <div style={{ fontSize: 13, color: T.yellow, display: "flex", alignItems: "center", gap: 6 }}><Icon name="triangle-alert" size={14} color={T.yellow} />Sin administrador activo</div>}
                     </div>
                   </div>
 

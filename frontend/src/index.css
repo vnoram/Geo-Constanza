@@ -1521,3 +1521,16 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
 .tarjeta-usuario:focus-visible { outline: 2px solid var(--gc-focus, #3E9A72); outline-offset: 2px; }
 .tarjeta-usuario:hover .tarjeta-usuario__ver, .tarjeta-usuario:focus-visible .tarjeta-usuario__ver { color: #50e6cd; }
 .tarjeta-usuario__chips, .tarjeta-usuario__lugar { display: flex; }
+
+/* Panel de empresas: buscador y filtros */
+.empresas-barra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.empresas-buscar { flex: 1 1 260px; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 10px; background: rgba(5, 32, 28, 0.55); border: 1px solid rgba(62, 154, 114, 0.25); }
+.empresas-buscar:focus-within { border-color: #3E9A72; }
+.empresas-buscar input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: #e6f2ee; font: 13px var(--font-ui); }
+.empresas-filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+.empresas-filtro { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer; font: 12.5px var(--font-ui); color: #bff5ea; background: transparent; border: 1px solid rgba(62, 154, 114, 0.3); }
+.empresas-filtro:hover { background: rgba(80, 230, 205, 0.08); }
+.empresas-filtro--on { background: rgba(80, 230, 205, 0.14); border-color: #50e6cd; }
+.empresas-filtro--alerta { color: #f3a46b; border-color: rgba(243, 164, 107, 0.4); }
+.empresas-filtro--alerta.empresas-filtro--on { background: rgba(243, 164, 107, 0.14); border-color: #f3a46b; }
+.empresas-filtro:focus-visible { outline: 2px solid var(--gc-focus, #3E9A72); outline-offset: 2px; }
