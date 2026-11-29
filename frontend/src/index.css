@@ -1245,7 +1245,7 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
   pointer-events: none;
   overflow: hidden;
   contain: strict;
-  background: linear-gradient(180deg, #011413 0%, #011715 58%, #021c1a 100%);
+  background: linear-gradient(180deg, #001516 0%, #001617 55%, #001718 100%);
 }
 .gc-abismo__luz, .gc-abismo__niebla, .gc-abismo__textura,
 .gc-abismo__vineta, .gc-abismo__plancton { position: absolute; inset: 0; }
@@ -1255,19 +1255,30 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
     radial-gradient(ellipse 40% 30% at 10% 0%, rgba(40, 190, 170, 0.07), transparent 70%);
 }
 .gc-abismo__niebla {
-  inset: auto -12% 0 -12%;
-  height: 40%;
-  background:
-    radial-gradient(ellipse 34% 46% at 18% 100%, rgba(18, 140, 122, 0.55), transparent 100%),
-    radial-gradient(ellipse 30% 36% at 44% 104%, rgba(12, 110, 98, 0.5), transparent 100%),
-    radial-gradient(ellipse 38% 50% at 72% 100%, rgba(20, 150, 130, 0.52), transparent 100%),
-    radial-gradient(ellipse 26% 30% at 92% 108%, rgba(14, 120, 106, 0.44), transparent 100%),
-    radial-gradient(ellipse 70% 22% at 50% 100%, rgba(8, 70, 62, 0.5), transparent 100%);
-  animation: gc-abismo-niebla 70s ease-in-out infinite alternate;
+  inset: 76% -10% 0 -10%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 38%, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 38%, #000 62%, transparent 100%);
+}
+.gc-abismo__niebla::before, .gc-abismo__niebla::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+}
+.gc-abismo__niebla::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='320'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0045 .016' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .03 0 0 0 0 .34 0 0 0 0 .34 2.6 0 0 0 -1.05'/%3E%3C/filter%3E%3Crect width='1600' height='320' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.4;
+  animation: gc-abismo-niebla 90s ease-in-out infinite alternate;
+}
+.gc-abismo__niebla::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='260'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .028' numOctaves='2' seed='21' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .30 0 0 0 0 .30 2.4 0 0 0 -1.0'/%3E%3C/filter%3E%3Crect width='1100' height='260' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.3;
+  animation: gc-abismo-niebla 140s ease-in-out -50s infinite alternate-reverse;
 }
 @keyframes gc-abismo-niebla {
-  from { transform: translate3d(-3%, 0, 0); }
-  to { transform: translate3d(3%, -2%, 0); }
+  from { transform: translate3d(-4%, 0, 0); }
+  to { transform: translate3d(4%, -3%, 0); }
 }
 .gc-abismo__textura {
   opacity: 0.55;
@@ -1337,12 +1348,12 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
   padding: clamp(22px, 3vw, 38px);
   border: 1px solid color-mix(in srgb, var(--gc-abismo-neon) 30%, #0b2a24);
   border-radius: var(--gc-radius);
-  background: linear-gradient(150deg, rgba(17, 52, 43, 0.86), rgba(9, 32, 28, 0.9));
+  background: linear-gradient(150deg, rgba(16, 46, 40, 0.9), rgba(13, 40, 35, 0.9));
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   box-shadow: 0 0 30px rgba(40, 200, 175, 0.05), 0 24px 70px rgba(0, 6, 6, 0.5);
 }
-.login--abismo .login__form label + div { background: rgba(2, 22, 20, 0.62) !important; }
+.login--abismo .login__form label + div { background: rgba(5, 32, 28, 0.5) !important; }
 .login--abismo .login__form::before { box-shadow: 0 0 28px color-mix(in srgb, var(--gc-abismo-neon) 16%, transparent); }
 .login--abismo .login__head { grid-template-columns: minmax(0, 1fr); margin-bottom: clamp(24px, 3vh, 34px); }
 .login--abismo .login__thumb { display: none; }
