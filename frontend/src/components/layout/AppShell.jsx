@@ -283,7 +283,7 @@ export function AppShell({ user, onLogout }) {
       </div>
       {perfilAbierto && (
         <PerfilDialogo user={user} etiquetaRol={etiquetaRol} iconoRol={role.icon} duracionToken={duracionToken} conSegundoFactor={conSegundoFactor}
-          puedeCambiarPassword={puedeCambiarPassword} onCerrar={() => setPerfilAbierto(false)}
+          puedeCambiarPassword={puedeCambiarPassword} onCerrarSesion={onLogout} onCerrar={() => setPerfilAbierto(false)}
           onCambiarPassword={() => { setPerfilAbierto(false); setCambiandoPassword(true); }} />
       )}
       {cambiandoPassword && puedeCambiarPassword && (
