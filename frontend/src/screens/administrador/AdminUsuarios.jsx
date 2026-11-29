@@ -4,7 +4,9 @@ import { Aparecer } from "../../components/ui/Aparecer";
 import { Esqueleto } from "../../components/ui/Esqueleto";
 import { Selector } from "../../components/ui/Selector";
 import "./AdminVisual.css";
-import { KPI } from "../../components/ui/KPI";
+import { ResumenAnillo } from "../../components/ui/ResumenAnillo";
+import { BarraFiltros, SinCoincidencias } from "../../components/ui/BarraFiltros";
+import { normalizar, normalizarRut } from "../../utils/tiempo";
 import { Icon } from "../../components/ui/Icon";
 import { useState, useEffect } from "react";
 import { FONT, T } from "../../theme/theme";
@@ -232,6 +234,8 @@ export function AdminUsuarios() {
   const [loading, setLoading]             = useState(true);
   const [modal, setModal]                 = useState(null); // null | { data }
   const [desactivando, setDesactivando]   = useState(null);
+  const [busqueda, setBusqueda]           = useState("");
+  const [filtro, setFiltro]               = useState("todos");
 
   const cargar = async () => {
     try {
@@ -278,6 +282,28 @@ export function AdminUsuarios() {
     }
   };
 
+  // Resumen y filtros: se calculan sobre los usuarios cargados.
+  const activos = usuarios.filter((u) => u.estado === "activo");
+  const porcentajeActivos = usuarios.length ? Math.round((activos.length / usuarios.length) * 100) : 0;
+  const deRoles = (roles) => usuarios.filter((u) => roles.includes(u.rol));
+  const sinAsignacion = (u) => u.estado === "activo" && ((u.rol === ROL.GGSS && !u.instalacion_asignada) || (u.rol === ROL.SUPERVISOR && (u.instalaciones_sup ?? []).length === 0));
+  const nSinAsignacion = usuarios.filter(sinAsignacion).length;
+  const FILTROS = [
+    { id: "todos", etiqueta: "Todos", n: usuarios.length, ok: () => true },
+    ...GRUPOS.map((g) => ({ id: g.clave, etiqueta: g.titulo.replace(" de monitoreo", "").replace(" (GGSS)", ""), n: deRoles(g.roles).length, ok: (u) => g.roles.includes(u.rol) })),
+    { id: "sinAsignacion", etiqueta: "Sin asignación", n: nSinAsignacion, ok: sinAsignacion, alerta: true },
+    { id: "inactivos", etiqueta: "Inactivos", n: usuarios.length - activos.length, ok: (u) => u.estado !== "activo" },
+  ];
+  const filtroActual = FILTROS.find((f) => f.id === filtro) ?? FILTROS[0];
+  const termino = normalizar(busqueda);
+  const terminoRut = normalizarRut(busqueda);
+  const visibles = usuarios.filter((u) => filtroActual.ok(u) && (!termino
+    || normalizar(`${u.nombre} ${u.email}`).includes(termino) || normalizarRut(u.rut).includes(terminoRut)));
+  const cifraGrupo = (clave, icono) => {
+    const g = GRUPOS.find((x) => x.clave === clave);
+    return { icono, valor: deRoles(g.roles).length, etiqueta: g.titulo, tono: "teal", onClick: () => setFiltro(clave) };
+  };
+
   return (
     <Aparecer className="admin-screen admin-visual adminusuarios g8-visual">
       {confirmandoDesactivar && (
@@ -290,14 +316,21 @@ export function AdminUsuarios() {
         action={{ label: "+ Crear", onClick: () => setModal(VACÍO) }}
       />
 
-      {!loading && (
-        <Aparecer grupo="AdminUsuarios.jsx:secciones" className="gc-dashboard-kpis">
-          <KPI label="Total" value={usuarios.length} sub="usuarios cargados" />
-          <KPI label="Activos" value={usuarios.filter(u => u.estado === "activo").length} sub="entre los usuarios cargados" accent={T.accent} />
-          {GRUPOS.map(({ clave, roles, titulo }) => (
-            <KPI key={clave} label={titulo} value={usuarios.filter(u => roles.includes(u.rol)).length} sub="usuarios cargados" />
-          ))}
-        </Aparecer>
+      {!loading && usuarios.length > 0 && (
+        <>
+          <ResumenAnillo porcentaje={porcentajeActivos} titulo="Usuarios activos" sub={`${activos.length} de ${usuarios.length} cargados`}
+            alerta={nSinAsignacion > 0 ? `${nSinAsignacion} sin instalación asignada` : null}
+            cifras={[
+              cifraGrupo("central", "radio-tower"),
+              { ...cifraGrupo("supervisores", "user-round-check"), tono: "morado" },
+              cifraGrupo("guardias", "users"),
+              nSinAsignacion
+                ? { icono: "triangle-alert", valor: nSinAsignacion, etiqueta: "Sin asignación · ver", tono: "ambar", onClick: () => setFiltro("sinAsignacion") }
+                : { icono: "circle-check", valor: 0, etiqueta: "Todos con asignación", tono: "verde" },
+            ]} />
+          <BarraFiltros busqueda={busqueda} onBusqueda={setBusqueda} placeholder="Buscar por nombre, correo o RUT…"
+            filtros={FILTROS} filtro={filtro} onFiltro={setFiltro} etiquetaGrupo="Filtrar por rol o estado" />
+        </>
       )}
 
       {loading && (
@@ -305,9 +338,14 @@ export function AdminUsuarios() {
       )}
 
       {!loading && usuarios.length === 0 && <div className="g8-vacio">No hay usuarios para mostrar.</div>}
+      {!loading && usuarios.length > 0 && visibles.length === 0 && (
+        <SinCoincidencias hayFiltros={!!busqueda || filtro !== "todos"} onLimpiar={() => { setBusqueda(""); setFiltro("todos"); }}>
+          Ningún usuario coincide con la búsqueda o el filtro.
+        </SinCoincidencias>
+      )}
 
       {!loading && GRUPOS.map(({ clave, roles, titulo }) => {
-        const delGrupo = usuarios.filter((u) => roles.includes(u.rol));
+        const delGrupo = visibles.filter((u) => roles.includes(u.rol));
         if (delGrupo.length === 0) return null;
         return (
           <section key={clave} style={{ marginBottom: 22 }}>
