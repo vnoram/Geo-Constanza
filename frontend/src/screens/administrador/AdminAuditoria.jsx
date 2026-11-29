@@ -3,7 +3,7 @@ import { Selector } from "../../components/ui/Selector";
 import { Aparecer } from "../../components/ui/Aparecer";
 import { Esqueleto } from "../../components/ui/Esqueleto";
 import "./AdminVisual.css";
-import { KPI } from "../../components/ui/KPI";
+import { ResumenAnillo } from "../../components/ui/ResumenAnillo";
 import { useEffect, useState } from "react";
 import { FONT, T } from "../../theme/theme";
 import { Badge } from "../../components/ui/Badge";
@@ -104,14 +104,21 @@ export function AdminAuditoria() {
   return (
     <Aparecer className="admin-screen admin-visual adminauditoria g8-visual">
       <SectionHeader title="Auditoría" sub="Log de cambios del sistema" />
-      {!loading && !error && (
-        <Aparecer grupo="AdminAuditoria.jsx:secciones" className="gc-dashboard-kpis">
-          {Object.entries(CATEGORIAS).filter(([id]) => id !== "acceso").map(([id, c]) => (
-            <KPI key={id} label={c.texto} value={logs.filter(l => describir(l.accion).categoria === id).length} sub="en esta página"
-              accent={id === "seguridad" ? T.yellow : id === "gestion" ? T.accent : undefined} />
-          ))}
-        </Aparecer>
-      )}
+      {!loading && !error && logs.length > 0 && (() => {
+        const cuenta = (id) => logs.filter(l => describir(l.accion).categoria === id).length;
+        const relevantes = logs.length - cuenta("acceso");
+        const verTipo = (tipo) => () => { const f = { ...form, accion: tipo }; setForm(f); setFiltros(f); setPage(1); };
+        return (
+          <ResumenAnillo porcentaje={Math.round((relevantes / logs.length) * 100)} titulo="Registros relevantes"
+            sub={`${relevantes} de ${logs.length} en esta página`}
+            cifras={[
+              { icono: "clock", valor: cuenta("gestion"), etiqueta: "Gestión", onClick: verTipo("gestion") },
+              { icono: "monitor", valor: cuenta("equipos"), etiqueta: "Equipos", tono: "morado", onClick: verTipo("equipos") },
+              { icono: "shield-check", valor: cuenta("seguridad"), etiqueta: "Seguridad", tono: "verde", onClick: verTipo("seguridad") },
+              { icono: "key-round", valor: cuenta("acceso"), etiqueta: "Accesos", onClick: verTipo("acceso") },
+            ]} />
+        );
+      })()}
       <form className="admin-visual__filters" onSubmit={e => { e.preventDefault(); setPage(1); setFiltros({ ...form }); }} style={{ marginBottom: 16 }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 12, marginBottom: 12 }}>
           <label>Usuario<><input type="hidden" name="usuario_id" value={form.usuario_id} /><Selector bloque etiqueta="Usuario" value={form.usuario_id || "__todos__"} onChange={(valor) => actualizar({ target: { name: "usuario_id", value: valor === "__todos__" ? "" : valor } })} opciones={[{ valor: "__todos__", etiqueta: "Todos" }, ...usuarios.map(u => ({ valor: u.id, etiqueta: u.nombre }))]} /></></label>
