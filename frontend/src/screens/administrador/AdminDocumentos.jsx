@@ -1,5 +1,4 @@
 import "../Grupo8Visual.css";
-import * as Dialog from "@radix-ui/react-dialog";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { Selector } from "../../components/ui/Selector";
 import { Aparecer } from "../../components/ui/Aparecer";
@@ -16,6 +15,7 @@ import { Icon } from "../../components/ui/Icon";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { SubirArchivo } from "../../components/ui/SubirArchivo";
 import { Aviso } from "../../components/ui/Aviso";
+import { Ventana } from "../../components/ui/Ventana";
 import { formatearRut } from "../../utils/rut";
 import { hace, fechaHora, normalizar, normalizarRut } from "../../utils/tiempo";
 
@@ -152,27 +152,6 @@ export function AdminDocumentos() {
           onPublicado={async () => { setSubiendo(null); setAviso("Documento publicado. El guardia ya puede descargarlo."); await cargarDocs(); }} />
       )}
     </Aparecer>
-  );
-}
-
-function Ventana({ titulo, onCerrar, children }) {
-  return (
-    <Dialog.Root open onOpenChange={(abierto) => { if (!abierto) onCerrar(); }}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="responsive-modal-overlay dialogo-overlay" style={{
-          position: "fixed", inset: 0, background: "rgba(0,14,14,0.86)", backdropFilter: "blur(6px)",
-          display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100, padding: 16,
-        }}>
-          <Dialog.Content className="responsive-modal docs-ventana" aria-describedby={undefined}>
-            <div className="docs-ventana__cab">
-              <Dialog.Title className="docs-ventana__titulo">{titulo}</Dialog.Title>
-              <Dialog.Close className="ficha__cerrar" aria-label="Cerrar"><Icon name="x" size={18} /></Dialog.Close>
-            </div>
-            {children}
-          </Dialog.Content>
-        </Dialog.Overlay>
-      </Dialog.Portal>
-    </Dialog.Root>
   );
 }
 
