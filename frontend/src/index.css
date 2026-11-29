@@ -1438,6 +1438,11 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
 .gc-abismo--app .gc-abismo__luz { opacity: 0.7; }
 .gc-abismo--app .gc-abismo__niebla { opacity: 0.8; }
 .gc-abismo--app .gc-abismo__plancton { opacity: 0.65; }
+/* Barra superior y lateral translúcidas: dejan ver el abismo del login para dar continuidad. */
+.app-shell__header { background: rgba(8, 26, 23, 0.78) !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+@media (min-width: 1024px) {
+  .app-shell__sidebar { background: rgba(10, 30, 27, 0.7); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+}
 @media (min-width: 1440px) {
   .app-shell__main--operativo { max-width: min(1480px, 100%); }
 }
