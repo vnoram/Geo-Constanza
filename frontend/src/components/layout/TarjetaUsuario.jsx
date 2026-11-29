@@ -9,8 +9,8 @@ export function TarjetaUsuario({ user, etiquetaRol, iconoRol, onAbrirPerfil }) {
   const empresa = user.empresa?.nombre;
   const lugar = [instalacion, empresa].filter(Boolean).join(" · ");
   return (
-    <section aria-label="Tu credencial" className="tarjeta-usuario">
-      <button type="button" className="gc-accion-btn tarjeta-usuario__boton" onClick={onAbrirPerfil} aria-label="Abrir tu perfil" title="Ver tu perfil">
+    <button type="button" className="gc-accion-btn tarjeta-usuario" onClick={onAbrirPerfil} aria-label="Abrir tu perfil" title="Ver tu perfil">
+      <span className="tarjeta-usuario__boton">
         <span className="tarjeta-usuario__aro">
           <svg viewBox="0 0 84 84" fill="none" stroke="currentColor" aria-hidden="true">
             <circle cx="42" cy="42" r="40" opacity=".5" /><circle cx="42" cy="42" r="33" opacity=".25" />
@@ -20,15 +20,15 @@ export function TarjetaUsuario({ user, etiquetaRol, iconoRol, onAbrirPerfil }) {
           <span aria-hidden="true" className="tarjeta-usuario__estado" />
         </span>
         <span className="tarjeta-usuario__texto">
-          <span className="tarjeta-usuario__nombre" title={user.nombre}>{user.nombre}</span>
+          <span className="tarjeta-usuario__nombre">{user.nombre}</span>
           <span className="tarjeta-usuario__ver">Ver perfil <Icon name="chevron-right" size={12} color={T.textMut} /></span>
         </span>
-      </button>
+      </span>
 
-      <div className="tarjeta-usuario__chips">
+      <span className="tarjeta-usuario__chips">
         <span className="perfil__chip perfil__chip--rol"><Icon name={iconoRol} size={13} color={T.focusText} />{etiquetaRol}</span>
-      </div>
-      {lugar && <div className="tarjeta-usuario__lugar" title={lugar}><Icon name="map-pin" size={12} color={T.textMut} /><span>{lugar}</span></div>}
-    </section>
+      </span>
+      {lugar && <span className="tarjeta-usuario__lugar"><Icon name="map-pin" size={12} color={T.textMut} /><span>{lugar}</span></span>}
+    </button>
   );
 }

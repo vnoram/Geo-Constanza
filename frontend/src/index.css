@@ -1504,8 +1504,8 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
 @media (prefers-reduced-motion: reduce) { .perfil__barra i { transition: none; } }
 
 /* Tarjeta de usuario del menú lateral */
-.tarjeta-usuario { margin-bottom: 16px; padding: 12px; border-radius: 12px; background: linear-gradient(160deg, rgba(16, 46, 40, 0.9), rgba(13, 40, 35, 0.9)); border: 1px solid rgba(62, 154, 114, 0.3); }
-.tarjeta-usuario__boton { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; border: none; background: transparent; color: inherit; text-align: left; cursor: pointer; font-family: var(--font-ui); }
+.tarjeta-usuario { display: block; width: 100%; text-align: left; color: inherit; cursor: pointer; font-family: var(--font-ui); transition: border-color 0.15s, background-color 0.15s; margin-bottom: 16px; padding: 12px; border-radius: 12px; background: linear-gradient(160deg, rgba(16, 46, 40, 0.9), rgba(13, 40, 35, 0.9)); border: 1px solid rgba(62, 154, 114, 0.3); }
+.tarjeta-usuario__boton { display: flex; align-items: center; gap: 10px; width: 100%; }
 .tarjeta-usuario__aro { position: relative; flex: none; width: 52px; height: 52px; display: grid; place-items: center; color: #50e6cd; }
 .tarjeta-usuario__aro svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tarjeta-usuario__avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; color: #c9b8f0; background: #2a2547; border: 2px solid #7a4ebf; }
@@ -1517,3 +1517,7 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
 .tarjeta-usuario__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .tarjeta-usuario__lugar { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 11.5px; color: #9fb8b0; min-width: 0; }
 .tarjeta-usuario__lugar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tarjeta-usuario:hover, .tarjeta-usuario:focus-visible { border-color: rgba(80, 230, 205, 0.55); }
+.tarjeta-usuario:focus-visible { outline: 2px solid var(--gc-focus, #3E9A72); outline-offset: 2px; }
+.tarjeta-usuario:hover .tarjeta-usuario__ver, .tarjeta-usuario:focus-visible .tarjeta-usuario__ver { color: #50e6cd; }
+.tarjeta-usuario__chips, .tarjeta-usuario__lugar { display: flex; }
