@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import { T, FONT, ROLES, SECCIONES_GGSS_PERSONAL } from "../../theme/theme";
 import { Icon } from "../ui/Icon";
+import { FondoAbismo } from "./FondoAbismo";
 import { TarjetaUsuario } from "./TarjetaUsuario";
 import { PerfilDialogo } from "./PerfilDialogo";
 import { Wordmark } from "../ui/Wordmark";
@@ -172,6 +173,7 @@ export function AppShell({ user, onLogout }) {
       fontFamily: FONT.ui, color: T.text,
       display: "flex", flexDirection: "column",
     }}>
+      <FondoAbismo variante="app" />
       {/* ─── BARRA SUPERIOR ─── */}
       <header className="app-shell__header" style={{
         background: T.surface, borderBottom: `1px solid ${T.border}`,

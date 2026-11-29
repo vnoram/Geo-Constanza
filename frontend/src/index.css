@@ -1337,3 +1337,28 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
 @media (prefers-reduced-motion: reduce) {
   .gc-abismo__punto, .gc-radar__barrido { animation: none; transform: none; }
 }
+
+/* Sesión: solo abismo tenue, sin radar. No se crea contexto de apilado en body,
+   para que el drawer conserve su z-index por encima de la barra superior. */
+.app-shell { position: relative; isolation: isolate; }
+.app-shell__main { position: relative; z-index: 1; }
+.app-shell > .app-shell__tabs { position: relative; z-index: 1; }
+.gc-abismo--app { opacity: 0.4; }
+.gc-abismo--app .gc-abismo__luz { opacity: 0.4; }
+.gc-abismo--app .gc-abismo__niebla { opacity: 0.6; }
+.gc-abismo--app .gc-abismo__punto:nth-child(n+9) { display: none; }
+.gc-abismo--app .gc-abismo__punto:nth-child(3n) { left: 97%; }
+.gc-abismo--app .gc-abismo__punto:nth-child(3n+1) { left: 2%; }
+.gc-abismo--app .gc-abismo__punto:nth-child(3n+2) { top: 94%; }
+@media (min-width: 1440px) {
+  .app-shell__main--operativo { max-width: min(1480px, 100%); }
+}
+
+@media (min-width: 1800px) {
+  /* Al ampliar el contenido, la ficha ya no cabe fuera del mapa junto al menú. */
+  .app-shell__main--operativo .g9-mapa-layout .admin-map-ficha {
+    position: static;
+    width: 210px;
+    flex: 0 0 210px;
+  }
+}
