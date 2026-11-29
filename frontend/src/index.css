@@ -1635,3 +1635,9 @@ button.gc-cifra:focus-visible { outline: 2px solid var(--gc-focus, #3E9A72); out
 .disp-tabla--usuarios th:nth-child(4) { width: 22%; }
 .disp-tabla--usuarios th:nth-child(5) { width: 9%; }
 .disp-tabla--usuarios th:nth-child(6) { width: 22%; }
+
+/* Filas clicables y ficha breve en ventana */
+.disp-tabla__fila--click { cursor: pointer; }
+.disp-tabla__fila--click:hover td, .disp-tabla__fila--click:focus-visible td { background: rgba(255, 255, 255, 0.04); }
+.disp-tabla__fila--click:focus-visible { outline: 2px solid #50e6cd; outline-offset: -2px; }
+.ficha-dialogo { width: 100%; max-width: 460px; max-height: 90dvh; overflow-y: auto; outline: none; }

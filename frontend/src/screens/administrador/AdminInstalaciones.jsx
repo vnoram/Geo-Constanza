@@ -5,6 +5,9 @@ import { Esqueleto } from "../../components/ui/Esqueleto";
 import { Selector } from "../../components/ui/Selector";
 import "./AdminVisual.css";
 import { Icon } from "../../components/ui/Icon";
+import * as Dialog from "@radix-ui/react-dialog";
+import { PanelInstalacion } from "../../components/ui/FichaInstalacion";
+import { useAuth } from "../../context/authCtx";
 import { useState, useEffect, useRef } from "react";
 import { FONT, T } from "../../theme/theme";
 import { Btn } from "../../components/ui/Btn";
@@ -703,6 +706,8 @@ function ModalInstalacion({ inicial, onClose, onGuardada }) {
 
 // ─── PANTALLA PRINCIPAL ──────────────────────────────────────────
 export function AdminInstalaciones() {
+  const { token } = useAuth();
+  const [viendo, setViendo] = useState(null); // instalación cuya ficha breve está abierta
   const [instalaciones, setInstalaciones] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [modalData, setModalData] = useState(null); // null | { inicial: null | objeto }
@@ -832,7 +837,9 @@ export function AdminInstalaciones() {
                   const tipo = esCentro ? "Centro operativo" : tipoRecinto(inst.tipo_recinto);
                   const tieneCoords = inst.latitud !== undefined && inst.latitud !== null && inst.longitud !== undefined && inst.longitud !== null;
                   return (
-                    <tr key={inst.id} className={`disp-tabla__fila disp-tabla__fila--inst-${!esActivo ? "inactiva" : esCentro ? "centro" : "activa"}`}>
+                    <tr key={inst.id} tabIndex={0} aria-label={`Ver ficha de ${inst.nombre}`} onClick={() => setViendo(inst)}
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setViendo(inst); } }}
+                      className={`disp-tabla__fila disp-tabla__fila--click disp-tabla__fila--inst-${!esActivo ? "inactiva" : esCentro ? "centro" : "activa"}`}>
                       <td>
                         <div className="disp-tabla__nombre">{inst.nombre}{esCentro && <Badge color="focus">CENTRAL</Badge>}</div>
                         {inst.direccion && <div className="disp-tabla__sec">{inst.direccion}{inst.comuna ? ` · ${inst.comuna}` : ""}</div>}
@@ -844,7 +851,7 @@ export function AdminInstalaciones() {
                         {tieneCoords && <div className="disp-tabla__sec" style={{ fontFamily: FONT.mono }}>{parseFloat(inst.latitud).toFixed(4)}, {parseFloat(inst.longitud).toFixed(4)}</div>}
                       </td>
                       <td><Badge color={esActivo ? "accent" : "red"}>{esActivo ? "Activa" : "Inactiva"}</Badge></td>
-                      <td className="disp-tabla__acciones">
+                      <td className="disp-tabla__acciones" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                         <Btn variant="outline" onClick={() => setCambiandoEstado(inst)} style={{ minHeight: 32, fontSize: 12 }}>{esActivo ? "Desactivar" : "Activar"}</Btn>
                         <Btn variant="outline" onClick={() => setModalData({ inicial: inst })} style={{ minHeight: 32, fontSize: 12 }}><Icon name="pencil" size={14} /> Editar</Btn>
                       </td>
@@ -855,6 +862,22 @@ export function AdminInstalaciones() {
             </table>
           </div>
         </>
+      )}
+
+      {viendo && (
+        <Dialog.Root open onOpenChange={(abierto) => { if (!abierto) setViendo(null); }}>
+          <Dialog.Portal>
+            <Dialog.Overlay className="responsive-modal-overlay dialogo-overlay" style={{
+              position: "fixed", inset: 0, background: "rgba(0,14,14,0.86)", backdropFilter: "blur(6px)",
+              display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100, padding: 16,
+            }}>
+              <Dialog.Content className="responsive-modal ficha-dialogo" aria-describedby={undefined}>
+                <Dialog.Title className="disp-tabla__sr">Ficha de {viendo.nombre}</Dialog.Title>
+                <PanelInstalacion inst={viendo} color={T.accent} token={token} onCerrar={() => setViendo(null)} />
+              </Dialog.Content>
+            </Dialog.Overlay>
+          </Dialog.Portal>
+        </Dialog.Root>
       )}
 
       {cambiandoEstado && (
