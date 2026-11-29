@@ -1,4 +1,6 @@
 import "../../components/ui/Grupo9Visual.css";
+import { FondoAbismo } from "../../components/layout/FondoAbismo";
+import { RadarLogin } from "../../components/layout/RadarLogin";
 import { Aparecer } from "../../components/ui/Aparecer";
 import { useState } from "react";
 import { T, FONT } from "../../theme/theme";
@@ -56,21 +58,10 @@ export function LoginScreen({ onLogin, onForgot, invitacion, onCancelarInvitacio
   const enrolando = !!invitacion;
 
   return (
-    <Aparecer className="login g9-visual">
-      {/* Marca: panel lateral callado, solo en pantallas anchas */}
+    <Aparecer className="login login--abismo g9-visual">
+      <FondoAbismo variante="login" />
       <aside className="login__brand">
-        {/* Ilustración decorativa: la imagen se ve completa en el panel */}
-        <img className="login__art" src={arteLogin} alt="" aria-hidden="true" />
-        <div className="login__art-tint" aria-hidden="true" />
-        <div />
-        <div>
-          <p style={{ margin: 0, fontSize: 14, color: T.textSec, maxWidth: 280 }}>
-            {enrolando ? "Registro de equipo corporativo" : "Plataforma de gestión operacional"}
-          </p>
-          <p style={{ margin: "10px 0 0", fontSize: 12, color: T.textMut, fontFamily: FONT.mono }}>
-            v1.1
-          </p>
-        </div>
+        <RadarLogin />
       </aside>
 
       <main className="login__panel">
@@ -86,7 +77,7 @@ export function LoginScreen({ onLogin, onForgot, invitacion, onCancelarInvitacio
                 </p>
               </div>
             </div>
-            {/* Solo celular y tablet: en pantallas anchas la ilustración va en el panel lateral */}
+            {/* En celular se conserva la ilustración compacta de la marca */}
             <div className="login__thumb" aria-hidden="true">
               <img className="login__thumb-img" src={arteLogin} alt="" />
               <div className="login__art-tint" />

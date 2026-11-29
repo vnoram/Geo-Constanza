@@ -1102,16 +1102,6 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
 
 /* Login y navegación: movimiento decorativo, sin alterar el flujo del contenido. */
 .login { position: relative; isolation: isolate; overflow: clip; }
-.login::before {
-  content: "";
-  position: absolute;
-  inset: -10%;
-  background:
-    radial-gradient(ellipse at 65% 20%, var(--gc-ok-ghost), transparent 55%),
-    radial-gradient(ellipse at 85% 85%, color-mix(in srgb, var(--gc-ok) 18%, transparent), transparent 50%);
-  animation: gc-login-aurora 28s ease-in-out infinite alternate;
-  pointer-events: none;
-}
 .login__panel, .login__brand { position: relative; z-index: 1; }
 .login__form {
   position: relative;
@@ -1170,10 +1160,6 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
   display: block;
   margin-bottom: 16px;
   border-top: 1px solid var(--gc-line);
-}
-@keyframes gc-login-aurora {
-  from { opacity: 0.55; transform: translate3d(-2%, 0, 0); }
-  to { opacity: 1; transform: translate3d(2%, 3%, 0); }
 }
 @keyframes gc-login-enter {
   from { opacity: 0; transform: translateY(6px); }
@@ -1245,4 +1231,109 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
     transition: none;
     transform: none;
   }
+}
+
+/* Abismo: una capa fija; solo las partículas cambian transform y opacity. */
+.gc-abismo {
+  --gc-abismo-neon: color-mix(in srgb, var(--gc-ok) 55%, #76C9D2);
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  background: linear-gradient(175deg, var(--gc-bg), color-mix(in srgb, var(--gc-surface) 65%, var(--gc-bg)) 55%, var(--gc-bg));
+}
+.gc-abismo__luz, .gc-abismo__niebla, .gc-abismo__plancton { position: absolute; inset: 0; }
+.gc-abismo__luz {
+  background: radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--gc-abismo-neon) 13%, transparent), transparent 58%);
+}
+.gc-abismo__niebla {
+  background: radial-gradient(ellipse 85% 24% at 50% 106%, color-mix(in srgb, var(--gc-abismo-neon) 14%, transparent), transparent 100%);
+}
+.gc-abismo__punto {
+  position: absolute;
+  left: var(--gc-abismo-x);
+  top: var(--gc-abismo-y);
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--gc-ok);
+  box-shadow: 0 0 5px currentColor;
+  color: var(--gc-ok);
+  opacity: 0.38;
+  animation: gc-abismo-flotar var(--gc-abismo-duracion) linear var(--gc-abismo-demora) infinite;
+}
+.gc-abismo__punto:nth-child(even) { color: var(--gc-abismo-neon); background: currentColor; width: 3px; height: 3px; }
+@keyframes gc-abismo-flotar {
+  0% { transform: translate3d(0, 30px, 0); opacity: 0; }
+  20%, 75% { opacity: 0.45; }
+  100% { transform: translate3d(10px, -110px, 0); opacity: 0; }
+}
+
+/* Radar y tarjeta se alinean por su centro; el nombre no desplaza ese eje. */
+.login--abismo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(32px, 6vw, 116px);
+  padding: 84px 6vw 116px;
+}
+.login--abismo .login__brand {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: normal;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+}
+.login--abismo .login__panel { justify-content: center; padding: 0; overflow: visible; }
+.login--abismo .login__form { border-radius: var(--gc-radius); }
+.gc-radar {
+  position: relative;
+  width: min(100%, 540px);
+  margin: 0;
+  color: var(--gc-abismo-neon, color-mix(in srgb, var(--gc-ok) 55%, #76C9D2));
+}
+.gc-radar__svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gc-radar__anillos { stroke-width: 0.8; opacity: 0.64; }
+.gc-radar__cruz { opacity: 0.6; }
+.gc-radar__marca { opacity: 0.6; }
+.gc-radar__barrido {
+  transform-box: view-box;
+  transform-origin: 300px 300px;
+  animation: gc-radar-girar 72s linear infinite;
+}
+.gc-radar__coordenadas { font: 14px var(--font-mono); letter-spacing: 0.04em; opacity: 0.8; }
+.gc-radar__nombre {
+  position: absolute;
+  top: calc(100% + 18px);
+  inset-inline: 0;
+  text-align: center;
+  color: var(--gc-text);
+  font: 600 clamp(24px, 2.3vw, 40px)/1.2 var(--font-ui);
+  letter-spacing: -0.02em;
+}
+@keyframes gc-radar-girar { to { transform: rotate(360deg); } }
+@media (max-width: 899px) {
+  .login--abismo { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 32px max(20px, 6vw); }
+  .login--abismo .gc-radar { width: 240px; }
+  .login--abismo .gc-radar__nombre { position: static; margin-top: 12px; font-size: 24px; }
+  .login--abismo .login__thumb { display: none; }
+}
+@media (max-width: 639px) {
+  .login--abismo { gap: 0; padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+  .login--abismo .login__brand { display: none; }
+  .login--abismo .login__thumb { display: block; }
+  .gc-abismo__punto:nth-child(n+6) { display: none; }
+  .gc-radar__barrido { animation: none; opacity: 0; }
+}
+@media (max-height: 560px) and (min-width: 640px) {
+  .login--abismo { grid-template-columns: minmax(0, 1fr); padding-block: 20px; }
+  .login--abismo .login__brand { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gc-abismo__punto, .gc-radar__barrido { animation: none; transform: none; }
 }
