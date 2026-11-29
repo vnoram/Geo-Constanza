@@ -701,99 +701,6 @@ function ModalInstalacion({ inicial, onClose, onGuardada }) {
   );
 }
 
-// ─── CARD DE INSTALACIÓN ─────────────────────────────────────────
-function InstCard({ inst, onEditar, onCambiarEstado }) {
-  const color = CRITICIDAD_COLOR[inst.nivel_criticidad] || "accent";
-  const esActivo = inst.estado === "activa" || inst.estado === "activo";
-  const esCentro = esCentroOperativo(inst);
-  const tipo = esCentro ? "Centro operativo" : tipoRecinto(inst.tipo_recinto);
-
-  return (
-    <Aparecer elemento="div" grupo="administrador/AdminInstalaciones:tarjetas"
-      className="admin-card"
-      style={{
-        background: esCentro ? T.focusGhost : T.bgCard,
-        border: `1px solid ${esCentro ? T.focus : T.border}`,
-        borderLeft: `3px solid ${esActivo ? T.accent : T.red}`,
-        borderRadius: T.radius,
-        padding: "16px 18px",
-        marginBottom: 10,
-        boxShadow: "0 4px 16px rgba(0,0,0,0.25)",
-        transition: "border-color 0.2s",
-      }}
-    >
-      <div className="admin-list-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "start", marginBottom: 8 }}>
-        <div className="admin-list-row__main" style={{ flex: 1, marginRight: 12 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontWeight: 800, fontSize: 15, color: T.text }}>{inst.nombre}</span>
-            <Badge color={color}>{inst.nivel_criticidad || "Media"}</Badge>
-            {esCentro && <Badge color="focus">CENTRAL</Badge>}
-          </div>
-          {inst.direccion && (
-            <div style={{ fontSize: 12, color: T.textMut, marginTop: 4, display: "flex", alignItems: "center", gap: 4 }}>
-              <span><Icon name="map-pin" size={16} /> {inst.direccion}</span>
-              {inst.comuna && <span style={{ color: T.textSec }}>({inst.comuna})</span>}
-            </div>
-          )}
-        </div>
-
-        <div style={{ display: "flex", gap: 8, flex: "none" }}>
-        <button
-          className={`touch-target gc-accion-btn ${esActivo ? "gc-accion-btn--naranja" : "gc-accion-btn--verde"}`}
-          onClick={() => onCambiarEstado(inst)}
-          style={{
-            background: "transparent", border: `1px solid ${T.border}`, color: T.textSec,
-            borderRadius: T.radius, padding: "6px 12px", fontSize: 12, fontWeight: 700,
-            fontFamily: FONT.ui, cursor: "pointer", display: "flex", alignItems: "center", gap: 6,
-          }}
-        >
-          {esActivo ? "Desactivar" : "Activar"}
-        </button>
-        {/* Botón Editar */}
-        <button
-          className="touch-target gc-accion-btn gc-accion-btn--morado"
-          onClick={() => onEditar(inst)}
-          style={{
-            background: "transparent", border: `1px solid ${T.border}`, color: T.textSec,
-            borderRadius: T.radius, padding: "6px 12px", fontSize: 12, fontWeight: 700,
-            fontFamily: FONT.ui, cursor: "pointer", display: "flex", alignItems: "center", gap: 6,
-          }}
-        >
-          <Icon name="pencil" size={16} /> Editar
-        </button>
-        </div>
-      </div>
-
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10, fontSize: 11, color: T.textSec }}>
-        {(inst.tipo_recinto || esCentro) && (
-          <span style={{ background: T.bgInput, borderRadius: 6, padding: "3px 8px", color: esCentro ? T.focusText : undefined }}>
-            <Icon name={ICONO_RECINTO[tipo]} size={16} /> {tipo}
-          </span>
-        )}
-        <span style={{ background: T.bgInput, borderRadius: 6, padding: "3px 8px" }}>
-          <Icon name="radio-tower" size={16} /> Geocerca: {inst.radio_geofence_m ?? 100}m
-        </span>
-        {inst.latitud !== undefined && inst.longitud !== undefined && (
-          <span style={{ background: T.bgInput, borderRadius: 6, padding: "3px 8px", fontFamily: "monospace", fontSize: 10 }}>
-            <Icon name="globe" size={16} /> {parseFloat(inst.latitud).toFixed(4)}, {parseFloat(inst.longitud).toFixed(4)}
-          </span>
-        )}
-        <span
-          style={{
-            background: esActivo ? T.accentGhost : T.redGhost,
-            color: esActivo ? T.accent : T.red,
-            borderRadius: 6,
-            padding: "3px 8px",
-            fontWeight: 700,
-          }}
-        >
-          {esActivo ? "● Activo" : "○ Inactivo"}
-        </span>
-      </div>
-    </Aparecer>
-  );
-}
-
 // ─── PANTALLA PRINCIPAL ──────────────────────────────────────────
 export function AdminInstalaciones() {
   const [instalaciones, setInstalaciones] = useState([]);
@@ -913,14 +820,40 @@ export function AdminInstalaciones() {
       ) : (
         <>
           <SubHeader title={`Mostrando ${listaFiltrada.length} de ${instalaciones.length}`} />
-          <div className="admin-visual__grid">{listaFiltrada.map((inst) => (
-            <InstCard
-              key={inst.id}
-              inst={inst}
-              onEditar={(instalacionSeleccionada) => setModalData({ inicial: instalacionSeleccionada })}
-              onCambiarEstado={setCambiandoEstado}
-            />
-          ))}</div>
+          <div className="disp-tabla-marco">
+            <table className="disp-tabla">
+              <thead>
+                <tr><th scope="col">Instalación</th><th scope="col">Tipo</th><th scope="col">Criticidad</th><th scope="col">Geocerca</th><th scope="col">Estado</th><th scope="col"><span className="disp-tabla__sr">Acciones</span></th></tr>
+              </thead>
+              <tbody>
+                {listaFiltrada.map((inst) => {
+                  const esActivo = inst.estado === "activa" || inst.estado === "activo";
+                  const esCentro = esCentroOperativo(inst);
+                  const tipo = esCentro ? "Centro operativo" : tipoRecinto(inst.tipo_recinto);
+                  const tieneCoords = inst.latitud !== undefined && inst.latitud !== null && inst.longitud !== undefined && inst.longitud !== null;
+                  return (
+                    <tr key={inst.id} className={`disp-tabla__fila disp-tabla__fila--inst-${!esActivo ? "inactiva" : esCentro ? "centro" : "activa"}`}>
+                      <td>
+                        <div className="disp-tabla__nombre">{inst.nombre}{esCentro && <Badge color="focus">CENTRAL</Badge>}</div>
+                        {inst.direccion && <div className="disp-tabla__sec">{inst.direccion}{inst.comuna ? ` · ${inst.comuna}` : ""}</div>}
+                      </td>
+                      <td>{(inst.tipo_recinto || esCentro) ? <span className="disp-tabla__tipo"><Icon name={ICONO_RECINTO[tipo]} size={15} color={esCentro ? T.focusText : T.textSec} />{tipo}</span> : <span className="disp-tabla__sec">—</span>}</td>
+                      <td><Badge color={CRITICIDAD_COLOR[inst.nivel_criticidad] || "accent"}>{inst.nivel_criticidad || "Media"}</Badge></td>
+                      <td>
+                        <div>{inst.radio_geofence_m ?? 100} m</div>
+                        {tieneCoords && <div className="disp-tabla__sec" style={{ fontFamily: FONT.mono }}>{parseFloat(inst.latitud).toFixed(4)}, {parseFloat(inst.longitud).toFixed(4)}</div>}
+                      </td>
+                      <td><Badge color={esActivo ? "accent" : "red"}>{esActivo ? "Activa" : "Inactiva"}</Badge></td>
+                      <td className="disp-tabla__acciones">
+                        <Btn variant="outline" onClick={() => setCambiandoEstado(inst)} style={{ minHeight: 32, fontSize: 12 }}>{esActivo ? "Desactivar" : "Activar"}</Btn>
+                        <Btn variant="outline" onClick={() => setModalData({ inicial: inst })} style={{ minHeight: 32, fontSize: 12 }}><Icon name="pencil" size={14} /> Editar</Btn>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
 

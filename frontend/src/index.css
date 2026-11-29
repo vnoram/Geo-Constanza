@@ -1619,3 +1619,10 @@ button.gc-cifra:focus-visible { outline: 2px solid var(--gc-focus, #3E9A72); out
 .disp-tabla__fila--acc-equipos td:first-child { box-shadow: inset 3px 0 0 #B39BE0; }
 .disp-tabla__fila--acc-seguridad td:first-child { box-shadow: inset 3px 0 0 #f3a46b; }
 .disp-tabla__fila--acc-acceso td:first-child { box-shadow: inset 3px 0 0 #2C4038; }
+
+.disp-tabla__fila--inst-activa td:first-child { box-shadow: inset 3px 0 0 #3E9A72; }
+.disp-tabla__fila--inst-centro td:first-child { box-shadow: inset 3px 0 0 #B39BE0; }
+.disp-tabla__fila--inst-inactiva { opacity: 0.75; }
+.disp-tabla__fila--inst-inactiva td:first-child { box-shadow: inset 3px 0 0 #E86A2A; }
+.disp-tabla__nombre .gc-badge, .disp-tabla__nombre > span:not(:first-child) { margin-left: 6px; }
+.disp-tabla__tipo { display: inline-flex; align-items: center; gap: 6px; }
