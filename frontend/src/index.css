@@ -1233,10 +1233,10 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
   }
 }
 
-/* Abismo compartido: misma paleta y capas; la sesión solo reduce su intensidad. */
+/* Abismo compartido: oscuridad profunda, niebla baja, estrellas en esquinas; la sesión solo reduce intensidad. */
 .gc-abismo, .login--abismo {
   --gc-abismo-neon: color-mix(in srgb, var(--gc-ok) 25%, #68F4E2);
-  --gc-abismo-profundo: color-mix(in srgb, var(--gc-bg) 68%, #001B22);
+  --gc-abismo-profundo: #011513;
 }
 .gc-abismo {
   position: fixed;
@@ -1245,24 +1245,41 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
   pointer-events: none;
   overflow: hidden;
   contain: strict;
-  background: linear-gradient(170deg, var(--gc-abismo-profundo), color-mix(in srgb, var(--gc-bg) 55%, #00282B) 56%, var(--gc-abismo-profundo));
+  background: linear-gradient(180deg, #011413 0%, #011715 58%, #021c1a 100%);
 }
 .gc-abismo__luz, .gc-abismo__niebla, .gc-abismo__textura,
 .gc-abismo__vineta, .gc-abismo__plancton { position: absolute; inset: 0; }
 .gc-abismo__luz {
-  background: radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--gc-abismo-neon) 15%, transparent), transparent 54%);
+  background:
+    radial-gradient(ellipse 46% 52% at 32% 48%, rgba(24, 120, 108, 0.09), transparent 72%),
+    radial-gradient(ellipse 40% 30% at 10% 0%, rgba(40, 190, 170, 0.07), transparent 70%);
 }
 .gc-abismo__niebla {
+  inset: auto -12% 0 -12%;
+  height: 40%;
   background:
-    radial-gradient(ellipse 62% 15% at 22% 101%, color-mix(in srgb, var(--gc-abismo-neon) 23%, transparent), transparent 100%),
-    radial-gradient(ellipse 75% 24% at 81% 108%, color-mix(in srgb, var(--gc-ok) 28%, transparent), transparent 100%);
+    radial-gradient(ellipse 34% 46% at 18% 100%, rgba(18, 140, 122, 0.55), transparent 100%),
+    radial-gradient(ellipse 30% 36% at 44% 104%, rgba(12, 110, 98, 0.5), transparent 100%),
+    radial-gradient(ellipse 38% 50% at 72% 100%, rgba(20, 150, 130, 0.52), transparent 100%),
+    radial-gradient(ellipse 26% 30% at 92% 108%, rgba(14, 120, 106, 0.44), transparent 100%),
+    radial-gradient(ellipse 70% 22% at 50% 100%, rgba(8, 70, 62, 0.5), transparent 100%);
+  animation: gc-abismo-niebla 70s ease-in-out infinite alternate;
+}
+@keyframes gc-abismo-niebla {
+  from { transform: translate3d(-3%, 0, 0); }
+  to { transform: translate3d(3%, -2%, 0); }
 }
 .gc-abismo__textura {
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.5' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+  opacity: 0.55;
+  background-image:
+    linear-gradient(rgba(60, 200, 180, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(60, 200, 180, 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 45%, #000 30%, transparent 85%);
+  mask-image: radial-gradient(ellipse at 50% 45%, #000 30%, transparent 85%);
 }
 .gc-abismo__vineta {
-  background: radial-gradient(ellipse at 50% 42%, transparent 32%, color-mix(in srgb, var(--gc-bg) 36%, transparent) 73%, color-mix(in srgb, var(--gc-bg) 86%, transparent));
+  background: radial-gradient(ellipse at 50% 46%, transparent 38%, rgba(0, 8, 8, 0.45) 78%, rgba(0, 6, 6, 0.8));
 }
 .gc-abismo__punto {
   position: absolute;
@@ -1271,17 +1288,18 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
   width: 2px;
   height: 2px;
   border-radius: 50%;
-  background: var(--gc-ok);
-  box-shadow: 0 0 7px currentColor;
-  color: var(--gc-ok);
-  opacity: 0.6;
-  animation: gc-abismo-flotar var(--gc-abismo-duracion) linear var(--gc-abismo-demora) infinite;
+  background: #7FF3E2;
+  box-shadow: 0 0 8px currentColor;
+  color: #4FD9C6;
+  opacity: 0.85;
+  animation: gc-abismo-flotar var(--gc-abismo-duracion) ease-in-out var(--gc-abismo-demora) infinite alternate;
 }
-.gc-abismo__punto:nth-child(even) { color: var(--gc-abismo-neon); background: currentColor; width: 3px; height: 3px; }
+.gc-abismo__punto:nth-child(3n) { width: 2.5px; height: 2.5px; }
+.gc-abismo__punto:nth-child(7n) { width: 3.5px; height: 3.5px; color: #9AF7EA; }
 @keyframes gc-abismo-flotar {
-  0% { transform: translate3d(0, 30px, 0); opacity: 0; }
-  20%, 75% { opacity: 0.8; }
-  100% { transform: translate3d(10px, -110px, 0); opacity: 0; }
+  0% { transform: translate3d(0, 6px, 0); opacity: 0.4; }
+  50% { opacity: 0.95; }
+  100% { transform: translate3d(5px, -16px, 0); opacity: 0.5; }
 }
 
 /* Un único bloque centrado evita separar radar y tarjeta en pantallas anchas. */
@@ -1317,11 +1335,14 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
   width: 100%;
   max-width: clamp(440px, 43vw, 560px);
   padding: clamp(22px, 3vw, 38px);
-  border: 1px solid color-mix(in srgb, var(--gc-abismo-neon) 36%, var(--gc-line));
+  border: 1px solid color-mix(in srgb, var(--gc-abismo-neon) 30%, #0b2a24);
   border-radius: var(--gc-radius);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--gc-card) 96%, var(--gc-abismo-neon)), var(--gc-card));
-  box-shadow: 0 0 24px color-mix(in srgb, var(--gc-abismo-neon) 6%, transparent), 0 20px 60px color-mix(in srgb, var(--gc-bg) 36%, transparent);
+  background: linear-gradient(150deg, rgba(17, 52, 43, 0.86), rgba(9, 32, 28, 0.9));
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 0 30px rgba(40, 200, 175, 0.05), 0 24px 70px rgba(0, 6, 6, 0.5);
 }
+.login--abismo .login__form label + div { background: rgba(2, 22, 20, 0.62) !important; }
 .login--abismo .login__form::before { box-shadow: 0 0 28px color-mix(in srgb, var(--gc-abismo-neon) 16%, transparent); }
 .login--abismo .login__head { grid-template-columns: minmax(0, 1fr); margin-bottom: clamp(24px, 3vh, 34px); }
 .login--abismo .login__thumb { display: none; }
@@ -1356,8 +1377,8 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
   color: var(--gc-abismo-neon);
 }
 .gc-radar__svg { display: block; width: 100%; height: auto; overflow: visible; }
-.gc-radar__anillos { stroke-width: 1.05; opacity: 0.88; filter: drop-shadow(0 0 3px currentColor); }
-.gc-radar__anillos > circle:last-of-type { stroke-width: 1.5; }
+.gc-radar__anillos { stroke-width: 0.9; opacity: 0.85; filter: drop-shadow(0 0 2px rgba(80, 230, 205, 0.6)); }
+.gc-radar__anillos > circle:last-of-type { stroke-width: 1.2; }
 .gc-radar__cruz { opacity: 0.86; }
 .gc-radar__marca { opacity: 0.8; }
 .gc-radar__emblema { filter: brightness(1.16) contrast(1.06); }
@@ -1389,7 +1410,7 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
   .login--abismo { padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   .login--abismo .login__form { padding: 22px; }
   .gc-radar__coordenadas { font-size: 25px; }
-  .gc-abismo__punto:nth-child(n+13) { display: none; }
+  .gc-abismo__punto:nth-child(n+41) { display: none; }
   .gc-radar__barrido { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1402,7 +1423,7 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
 .app-shell { position: relative; isolation: isolate; }
 .app-shell__main { position: relative; z-index: 1; }
 .app-shell > .app-shell__tabs { position: relative; z-index: 1; }
-.gc-abismo--app { opacity: 0.58; }
+.gc-abismo--app { opacity: 0.7; }
 .gc-abismo--app .gc-abismo__luz { opacity: 0.7; }
 .gc-abismo--app .gc-abismo__niebla { opacity: 0.8; }
 .gc-abismo--app .gc-abismo__plancton { opacity: 0.65; }
