@@ -133,34 +133,38 @@ export function AdminAuditoria() {
       </form>
       {error && <p role="alert" style={{ color: T.red }}>{error}</p>}
       {loading && <Esqueleto filas={3} alto={64} />}
-      {!loading && !logs.length && !error && <div className="g8-vacio">Sin registros para estos filtros.</div>}
-      <Aparecer grupo="AdminAuditoria.jsx:secciones" className="gc-dashboard-grid">
-        {logs.map(l => {
-          const { texto, categoria } = describir(l.accion);
-          const cat = CATEGORIAS[categoria];
-          const sujeto = TABLAS[l.tabla_afectada] ?? l.tabla_afectada;
-          return (
-            <Aparecer grupo="AdminAuditoria.jsx:8196" className="gc-dashboard-card" key={l.id} style={{
-              background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radius,
-              padding: 12, borderLeft: `3px solid ${cat.color === "yellow" ? T.yellow : cat.color === "focus" ? T.focusText : cat.color ? T.accent : T.border}`,
-            }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
-                {cat.color ? <Badge color={cat.color}>{cat.texto}</Badge> : <span style={{ fontSize: 11, color: T.textMut }}>{cat.texto}</span>}
-                <time dateTime={l.created_at} style={{ fontSize: 11, color: T.textMut, fontFamily: FONT.mono }}>
-                  {new Date(l.created_at).toLocaleString("es-CL", { timeZone: "America/Santiago", dateStyle: "short", timeStyle: "short" })}
-                </time>
-              </div>
-              <div style={{ fontSize: 14, fontWeight: 600 }}>{texto}</div>
-              <div style={{ fontSize: 12, color: T.textSec, marginTop: 2 }}>
-                {l.usuario?.nombre ?? "Sistema"}{sujeto ? ` · ${sujeto}` : ""}
-              </div>
-              <div title={`ID ${l.registro_id ?? "—"}`} style={{ fontSize: 10, color: T.textMut, fontFamily: FONT.mono, marginTop: 6 }}>
-                {l.registro_id ? `#${String(l.registro_id).slice(-6)}` : ""}{l.ip_address ? ` · IP ${l.ip_address}` : ""}
-              </div>
-            </Aparecer>
-          );
-        })}
-      </Aparecer>
+      {!loading && !error && (
+        <div className="disp-tabla-marco">
+          <table className="disp-tabla">
+            <thead>
+              <tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Acción</th><th scope="col">Usuario</th><th scope="col">Sobre</th><th scope="col">Referencia</th></tr>
+            </thead>
+            <tbody>
+              {!logs.length && <tr><td colSpan={6} className="disp-tabla__vacio">Sin registros para estos filtros.</td></tr>}
+              {logs.map(l => {
+                const { texto, categoria } = describir(l.accion);
+                const cat = CATEGORIAS[categoria];
+                return (
+                  <tr key={l.id} className={`disp-tabla__fila disp-tabla__fila--acc-${categoria}`}>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <time dateTime={l.created_at} style={{ fontFamily: FONT.mono, fontSize: 12 }}>
+                        {new Date(l.created_at).toLocaleString("es-CL", { timeZone: "America/Santiago", dateStyle: "short", timeStyle: "short" })}
+                      </time>
+                    </td>
+                    <td>{cat.color ? <Badge color={cat.color}>{cat.texto}</Badge> : <span className="disp-tabla__sec">{cat.texto}</span>}</td>
+                    <td><div className="disp-tabla__nombre">{texto}</div></td>
+                    <td>{l.usuario?.nombre ?? "Sistema"}</td>
+                    <td className="disp-tabla__sec" style={{ marginTop: 0 }}>{TABLAS[l.tabla_afectada] ?? l.tabla_afectada ?? "—"}</td>
+                    <td title={`ID ${l.registro_id ?? "—"}`} style={{ fontFamily: FONT.mono, fontSize: 11, color: T.textMut, whiteSpace: "nowrap" }}>
+                      {l.registro_id ? `#${String(l.registro_id).slice(-6)}` : ""}{l.ip_address ? ` · IP ${l.ip_address}` : ""}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
       {totalPages > 1 && <div className="action-wrap" style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12 }}>
         <Btn variant="ghost" disabled={page <= 1 || loading} onClick={() => setPage(p => p - 1)}>Anterior</Btn>
         <span>{page} / {totalPages}</span>

@@ -1613,3 +1613,9 @@ button.gc-cifra:focus-visible { outline: 2px solid var(--gc-focus, #3E9A72); out
 .ficha__nota { font-size: 12px; margin-top: 10px; color: var(--gc-text-3); }
 .ficha__nota--ambar { color: #f0a74a; }
 .ficha__mas { background: none; border: 0; font: inherit; font-size: 12px; color: #B39BE0; cursor: pointer; padding: 6px 2px; }
+
+/* Filas de auditoría: borde izquierdo por tipo */
+.disp-tabla__fila--acc-gestion td:first-child { box-shadow: inset 3px 0 0 #3E9A72; }
+.disp-tabla__fila--acc-equipos td:first-child { box-shadow: inset 3px 0 0 #B39BE0; }
+.disp-tabla__fila--acc-seguridad td:first-child { box-shadow: inset 3px 0 0 #f3a46b; }
+.disp-tabla__fila--acc-acceso td:first-child { box-shadow: inset 3px 0 0 #2C4038; }
