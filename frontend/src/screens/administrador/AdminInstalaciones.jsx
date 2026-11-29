@@ -13,6 +13,9 @@ import { Input } from "../../components/ui/Input";
 import { Badge } from "../../components/ui/Badge";
 import { SubHeader } from "../../components/ui/SubHeader";
 import { SectionHeader } from "../../components/ui/SectionHeader";
+import { ResumenAnillo } from "../../components/ui/ResumenAnillo";
+import { BarraFiltros } from "../../components/ui/BarraFiltros";
+import { normalizar } from "../../utils/tiempo";
 import { api } from "../../services/api";
 import { direccionDesdeCoordenadas } from "../../services/geocoding";
 import { MapaUbicacion } from "../../components/maps/MapaUbicacion";
@@ -798,6 +801,7 @@ export function AdminInstalaciones() {
   const [modalData, setModalData] = useState(null); // null | { inicial: null | objeto }
   const [confirmacion, setConfirmacion] = useState("");
   const [busqueda, setBusqueda] = useState("");
+  const [filtro, setFiltro] = useState("todas");
   const [cambiandoEstado, setCambiandoEstado] = useState(null); // instalación a activar/desactivar
 
   const confirmarEstado = async () => {
@@ -841,13 +845,25 @@ export function AdminInstalaciones() {
     setTimeout(() => setConfirmacion(""), 4000);
   };
 
+  const estaActiva = (i) => i.estado === "activa" || i.estado === "activo";
+  const nActivas = instalaciones.filter(estaActiva).length;
+  const nCentros = instalaciones.filter(esCentroOperativo).length;
+  const nCriticas = instalaciones.filter((i) => i.nivel_criticidad === "Alta").length;
+  const porcentajeActivas = instalaciones.length ? Math.round((nActivas / instalaciones.length) * 100) : 0;
+  const FILTROS = [
+    { id: "todas", etiqueta: "Todas", n: instalaciones.length, ok: () => true },
+    { id: "activas", etiqueta: "Activas", n: nActivas, ok: estaActiva },
+    { id: "inactivas", etiqueta: "Inactivas", n: instalaciones.length - nActivas, ok: (i) => !estaActiva(i) },
+    { id: "criticas", etiqueta: "Criticidad alta", n: nCriticas, ok: (i) => i.nivel_criticidad === "Alta" },
+    { id: "centros", etiqueta: "Centros operativos", n: nCentros, ok: esCentroOperativo },
+  ];
+  const filtroActual = FILTROS.find((f) => f.id === filtro) ?? FILTROS[0];
+  const termino = normalizar(busqueda);
   const listaFiltrada = instalaciones.filter(
     (i) =>
-      i.nombre?.toLowerCase().includes(busqueda.toLowerCase()) ||
-      i.direccion?.toLowerCase().includes(busqueda.toLowerCase()) ||
-      i.comuna?.toLowerCase().includes(busqueda.toLowerCase()) ||
-      i.tipo_recinto?.toLowerCase().includes(busqueda.toLowerCase())
+      filtroActual.ok(i) && (!termino || [i.nombre, i.direccion, i.comuna, i.tipo_recinto].some((t) => normalizar(t).includes(termino)))
   ).sort((a, b) => Number(esCentroOperativo(b)) - Number(esCentroOperativo(a)));
+  const hayFiltros = !!busqueda || filtro !== "todas";
 
   return (
     <Aparecer className="admin-screen admin-visual admininstalaciones g9-visual">
@@ -863,27 +879,19 @@ export function AdminInstalaciones() {
       {/* Confirmación */}
       <Aviso mensaje={confirmacion} />
 
-      {/* Buscador */}
-      <div style={{ marginBottom: 14 }}>
-        <input
-          className="touch-target"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          aria-label="Buscar instalaciones"
-          placeholder="Buscar por nombre, dirección, comuna o tipo..."
-          style={{
-            width: "100%",
-            background: T.bgInput,
-            border: `1.5px solid ${T.border}`,
-            borderRadius: T.radius,
-            padding: "11px 14px",
-            color: T.text,
-            fontSize: 13,
-            fontFamily: FONT.ui,
-            boxSizing: "border-box",
-          }}
-        />
-      </div>
+      {!cargando && instalaciones.length > 0 && (
+        <>
+          <ResumenAnillo porcentaje={porcentajeActivas} titulo="Instalaciones activas" sub={`${nActivas} de ${instalaciones.length} recintos`}
+            cifras={[
+              { icono: "building-2", valor: instalaciones.length - nCentros, etiqueta: "Recintos operativos", onClick: () => setFiltro("todas") },
+              { icono: "landmark", valor: nCentros, etiqueta: "Centros operativos", tono: "morado", onClick: () => setFiltro("centros") },
+              { icono: "siren", valor: nCriticas, etiqueta: "Criticidad alta", onClick: () => setFiltro("criticas") },
+              { icono: "ban", valor: instalaciones.length - nActivas, etiqueta: "Inactivas", tono: instalaciones.length - nActivas ? "ambar" : "verde", onClick: instalaciones.length - nActivas ? () => setFiltro("inactivas") : undefined },
+            ]} />
+          <BarraFiltros busqueda={busqueda} onBusqueda={setBusqueda} placeholder="Buscar por nombre, dirección, comuna o tipo…"
+            filtros={FILTROS} filtro={filtro} onFiltro={setFiltro} etiquetaGrupo="Filtrar instalaciones" />
+        </>
+      )}
 
       {/* Lista */}
       {cargando ? (
@@ -892,14 +900,15 @@ export function AdminInstalaciones() {
         <div className="g9-vacio" style={{ textAlign: "center", padding: 40 }}>
           <div style={{ fontSize: 36, marginBottom: 10 }}><Icon name="building-2" size={36} /></div>
           <div style={{ fontSize: 14, fontWeight: 700, color: T.text, marginBottom: 6 }}>
-            {busqueda ? "Sin resultados" : "Sin instalaciones registradas"}
+            {hayFiltros ? "Sin resultados" : "Sin instalaciones registradas"}
           </div>
           <div style={{ fontSize: 12, color: T.textMut, marginBottom: 18 }}>
-            {busqueda ? "Intenta con otro término de búsqueda" : "Crea la primera instalación del sistema"}
+            {hayFiltros ? "Prueba con otra búsqueda o limpia los filtros" : "Crea la primera instalación del sistema"}
           </div>
-          {!busqueda && (
+          {!hayFiltros && (
             <Btn onClick={() => setModalData({ inicial: null })}>+ Nueva Instalación</Btn>
           )}
+          {hayFiltros && <Btn variant="outline" onClick={() => { setBusqueda(""); setFiltro("todas"); }}>Limpiar filtros</Btn>}
         </div>
       ) : (
         <>
