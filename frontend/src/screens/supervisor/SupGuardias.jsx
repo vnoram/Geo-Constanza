@@ -6,6 +6,9 @@ import { Selector } from "../../components/ui/Selector";
 import "./SupDashboard.css";
 import "./SupPantallas.css";
 import { Icon } from "../../components/ui/Icon";
+import { ResumenAnillo } from "../../components/ui/ResumenAnillo";
+import { BarraFiltros, SinCoincidencias } from "../../components/ui/BarraFiltros";
+import { normalizar, normalizarRut } from "../../utils/tiempo";
 import { useState, useEffect } from "react";
 import { FONT, T } from "../../theme/theme";
 import { Badge } from "../../components/ui/Badge";
@@ -202,6 +205,8 @@ export function SupGuardias() {
   const [filtroGuardia, setFiltroGuardia] = useState("");
   const [turnoEditando, setTurnoEditando] = useState(null);
   const [aviso, setAviso] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  const [filtroPersonal, setFiltroPersonal] = useState("todos");
   const [diasEnPauta, setDiasEnPauta] = useState([]);
   const [lunes, setLunes] = useState(() => lunesDe(hoyLocal()));
 
@@ -285,6 +290,25 @@ export function SupGuardias() {
     // Solo turnos de las instalaciones del supervisor (/instalaciones ya viene filtrado)
     .filter((t) => idsInstalaciones.has(t.instalacion_id))
     .filter((t) => !filtroGuardia || t.usuario_id === filtroGuardia);
+
+  const nActivos = guardias.filter((g) => g.estado === "activo").length;
+  const nSinInstalacion = guardias.filter((g) => !g.instalacion_asignada?.nombre).length;
+  const conTurno = new Set(turnos.filter((t) => t.estado !== "cancelado" && idsInstalaciones.has(t.instalacion_id)).map((t) => t.usuario_id));
+  const nConTurno = guardias.filter((g) => conTurno.has(g.id)).length;
+  const FILTROS_PERSONAL = [
+    { id: "todos", etiqueta: "Todos", cantidad: guardias.length },
+    { id: "activos", etiqueta: "Activos", cantidad: nActivos },
+    { id: "inactivos", etiqueta: "Inactivos", cantidad: guardias.length - nActivos },
+    { id: "sin_instalacion", etiqueta: "Sin instalación", cantidad: nSinInstalacion, alerta: true },
+  ];
+  const q = normalizar(busqueda);
+  const qRut = normalizarRut(busqueda);
+  const guardiasVisibles = guardias
+    .filter((g) => filtroPersonal === "todos"
+      || (filtroPersonal === "activos" && g.estado === "activo")
+      || (filtroPersonal === "inactivos" && g.estado !== "activo")
+      || (filtroPersonal === "sin_instalacion" && !g.instalacion_asignada?.nombre))
+    .filter((g) => !q || normalizar(g.nombre).includes(q) || normalizar(g.instalacion_asignada?.nombre).includes(q) || (qRut && normalizarRut(g.rut).includes(qRut)));
 
   // Los turnos extra se marcan día a día: tocar de nuevo un día lo quita.
   const alternarFecha = (iso) => diasEnPauta.includes(iso) || setForm((f) => ({
@@ -441,6 +465,21 @@ export function SupGuardias() {
 
       <div style={{ fontWeight: 800, fontSize: 14, color: "#9F8FC4", margin: "18px 0 10px" }}>Personal</div>
 
+      {!cargandoDatos && guardias.length > 0 && (
+        <>
+          <ResumenAnillo porcentaje={Math.round((nActivos / guardias.length) * 100)} titulo="Guardias activos"
+            sub={`${nActivos} de ${guardias.length} en tus instalaciones`}
+            cifras={[
+              { icono: "users", valor: guardias.length, etiqueta: "Guardias", onClick: () => setFiltroPersonal("todos") },
+              { icono: "clock", valor: nConTurno, etiqueta: "Con turno esta semana", tono: "morado" },
+              { icono: "map-pin", valor: nSinInstalacion, etiqueta: "Sin instalación", tono: nSinInstalacion ? "ambar" : "verde", onClick: nSinInstalacion ? () => setFiltroPersonal("sin_instalacion") : undefined },
+              { icono: "ban", valor: guardias.length - nActivos, etiqueta: "Inactivos", tono: "verde", onClick: guardias.length - nActivos ? () => setFiltroPersonal("inactivos") : undefined },
+            ]} />
+          <BarraFiltros busqueda={busqueda} onBusqueda={setBusqueda} placeholder="Buscar por nombre, RUT o instalación…"
+            filtros={FILTROS_PERSONAL} filtro={filtroPersonal} onFiltro={setFiltroPersonal} etiquetaGrupo="Filtrar personal" />
+        </>
+      )}
+
       {cargandoDatos ? (
         <Esqueleto filas={3} alto={64} />
       ) : guardias.length === 0 ? (
@@ -448,7 +487,8 @@ export function SupGuardias() {
           No hay guardias en tus instalaciones.
         </div>
       ) : (
-        <div className="sup-supervision__grid">{guardias.map((g, i) => (
+        guardiasVisibles.length === 0 ? <SinCoincidencias hayFiltros={!!busqueda || filtroPersonal !== "todos"} onLimpiar={() => { setBusqueda(""); setFiltroPersonal("todos"); }} /> : (
+        <div className="sup-supervision__grid">{guardiasVisibles.map((g, i) => (
           <Aparecer grupo="SupGuardias.jsx:19538"
             className="responsive-list-row sup-supervision__person"
             key={g.id || i}
@@ -467,6 +507,7 @@ export function SupGuardias() {
             {g.estado !== "activo" && <Badge color="red">{g.estado}</Badge>}
           </Aparecer>
         ))}</div>
+      )
       )}
 
       <AnimatePresence>{turnoEditando && (
