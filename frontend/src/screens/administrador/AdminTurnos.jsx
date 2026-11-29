@@ -19,6 +19,7 @@ import { SemanaTurnos } from "../supervisor/SemanaTurnos";
 import { ModalEditarTurno } from "../supervisor/SupGuardias";
 import { formatearRut } from "../../utils/rut";
 import { Aviso } from "../../components/ui/Aviso";
+import { esCentroOperativo } from "../../utils/instalaciones";
 
 // ─── SELECTOR GENÉRICO ───────────────────────────────────────────
 function Select({ label, value, onChange, options, placeholder }) {
@@ -332,10 +333,15 @@ export function AdminTurnos() {
     .filter((t) => !filtroInstalacion || t.instalacion_id === filtroInstalacion)
     .filter((t) => !filtroGuardia || t.usuario_id === filtroGuardia);
 
-  const completados = visibles.filter((t) => t.estado === "completado").length;
-  const nocturnos = visibles.filter((t) => t.hora_inicio && t.hora_fin && t.hora_fin < t.hora_inicio).length;
-  const guardiasConTurno = new Set(visibles.map((t) => t.usuario_id)).size;
-  const instalacionesCubiertas = new Set(visibles.map((t) => t.instalacion_id)).size;
+  // Resumen de cobertura de la semana: usa todos los turnos vigentes (los filtros de abajo no cambian los huecos).
+  const vigentes = turnos.filter((t) => t.estado !== "cancelado");
+  const conTurnoInst = new Set(vigentes.map((t) => t.instalacion_id));
+  const conTurnoGuardia = new Set(vigentes.map((t) => t.usuario_id));
+  const instOperativas = instalaciones.filter((i) => i.estado === "activa" && !esCentroOperativo(i));
+  const instSinTurnos = instOperativas.filter((i) => !conTurnoInst.has(i.id)).length;
+  const guardiasActivos = guardias.filter((g) => g.estado === "activo");
+  const guardiasSinTurno = guardiasActivos.filter((g) => !conTurnoGuardia.has(g.id)).length;
+  const turnosHoy = vigentes.filter((t) => String(t.fecha).slice(0, 10) === hoy).length;
 
   const inputStyle = {
     width: "100%", padding: "10px 12px", borderRadius: T.radius, border: `1px solid ${T.border}`,
@@ -351,14 +357,13 @@ export function AdminTurnos() {
         action={{ label: <><Icon name="zap" size={16} />{" Generar Pauta 4×4"}</>, onClick: () => setModalAbierto(true) }}
       />
 
-      {visibles.length > 0 && (
-        <ResumenAnillo porcentaje={Math.round((completados / visibles.length) * 100)} titulo="Turnos completados"
-          sub={`${completados} de ${visibles.length} esta semana`}
+      {!cargando && instOperativas.length > 0 && (
+        <ResumenAnillo porcentaje={Math.round(((instOperativas.length - instSinTurnos) / instOperativas.length) * 100)} titulo="Instalaciones con turnos"
+          sub={`${instOperativas.length - instSinTurnos} de ${instOperativas.length} esta semana`}
           cifras={[
-            { icono: "clock", valor: visibles.length, etiqueta: "Turnos de la semana" },
-            { icono: "users", valor: guardiasConTurno, etiqueta: "Guardias con turno", tono: "morado" },
-            { icono: "building-2", valor: instalacionesCubiertas, etiqueta: "Instalaciones cubiertas" },
-            { icono: "radio-tower", valor: nocturnos, etiqueta: "Turnos nocturnos", tono: "morado" },
+            { icono: "building-2", valor: instSinTurnos, etiqueta: "Instalaciones sin turnos", tono: instSinTurnos ? "ambar" : "verde" },
+            { icono: "user-round-check", valor: guardiasSinTurno, etiqueta: "Guardias sin turno", tono: guardiasSinTurno ? "ambar" : "verde" },
+            { icono: "clock", valor: turnosHoy, etiqueta: "Turnos hoy" },
           ]} />
       )}
 
