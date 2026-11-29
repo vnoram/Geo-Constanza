@@ -580,8 +580,13 @@ suite('Multiempresa con PostgreSQL local', () => {
     beforeAll(async () => {
       const { aFechaDB, ahoraChile } = require('../../utils/fechaChile');
       guardia = await crearUsuario(E.A.empresa.id, 'ggss');
-      await prismaGlobal.turno.create({
+      const turnoGuardia = await prismaGlobal.turno.create({
         data: { empresa_id: E.A.empresa.id, usuario_id: guardia.id, instalacion_id: E.A.instalacion.id, fecha: aFechaDB(ahoraChile().fecha), hora_inicio: '00:00', hora_fin: '23:59' },
+      });
+      // Regla vigente: solo se reporta novedad con la entrada del turno marcada y sin salida.
+      await prismaGlobal.asistencia.create({
+        data: { empresa_id: E.A.empresa.id, usuario_id: guardia.id, turno_id: turnoGuardia.id, instalacion_id: E.A.instalacion.id,
+          hora_entrada: new Date(), metodo_entrada: 'totem', estado: 'normal' },
       });
       token = (await iniciarSesion(guardia)).token;
       otraEmpresaFolio = (await prismaGlobal.empresa.findUnique({ where: { id: E.B.empresa.id } })).ultimo_folio;

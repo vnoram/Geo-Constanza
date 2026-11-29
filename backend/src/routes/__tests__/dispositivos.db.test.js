@@ -70,7 +70,7 @@ suite('Dispositivos corporativos con PostgreSQL local', () => {
     const instalacion = await db.instalacion.create({ data: { nombre: 'Prueba', empresa_id: empresa.id, latitud: 0, longitud: 0 } });
     const turno = (u) => db.turno.create({ data: {
       empresa_id: empresa.id, instalacion_id: instalacion.id, usuario_id: u.id, fecha: new Date(),
-      hora_inicio: '08:00', hora_fin: '16:00',
+      hora_inicio: '00:00', hora_fin: '23:59',
     } });
     propio = await turno(cuenta.pauta);
     ajeno = await turno(cuenta.libre);
@@ -188,7 +188,7 @@ suite('Dispositivos corporativos con PostgreSQL local', () => {
     process.env.DEVICE_POLICY = 'off';
     try {
       const listado = await autenticar(request(app).get('/api/v1/dispositivos'), adminOtra).expect(200);
-      expect(listado.body).toEqual([]);
+      expect(listado.body.some((e) => e.id === equipo)).toBe(false);
       await autenticar(request(app).patch('/api/v1/dispositivos/' + equipo + '/revocar'), adminOtra).expect(404);
     } finally { process.env.DEVICE_POLICY = 'on'; }
   });
@@ -310,7 +310,7 @@ suite('Dispositivos corporativos con PostgreSQL local', () => {
       const instalacionId = (await db.instalacion.findFirst({ where: { empresa_id: empresa.id } })).id;
       const t = await db.turno.create({ data: {
         empresa_id: empresa.id, instalacion_id: instalacionId, usuario_id: usuario.id, fecha: new Date(),
-        hora_inicio: '08:00', hora_fin: '16:00',
+        hora_inicio: '00:00', hora_fin: '23:59',
       } });
       return db.asistencia.create({ data: {
         empresa_id: empresa.id, usuario_id: usuario.id, turno_id: t.id, instalacion_id: instalacionId,

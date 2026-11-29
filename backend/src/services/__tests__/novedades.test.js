@@ -55,6 +55,10 @@ suite('HU-02 / HU-08 con PostgreSQL Docker local', () => {
     await prisma.turno.create({ data: { id: turnoId, usuario_id: guardia.id, instalacion_id: instalacionId,
       fecha: aFechaDB(ahoraChile().fecha), hora_inicio: '00:00', hora_fin: '23:59',
     } });
+    // Regla vigente: solo se reporta con la entrada del turno marcada y sin salida.
+    await prisma.asistencia.create({ data: { usuario_id: guardia.id, turno_id: turnoId, instalacion_id: instalacionId,
+      hora_entrada: new Date(), metodo_entrada: 'totem', estado: 'normal',
+    } });
   });
   afterAll(async () => {
     if (!habilitada) {
@@ -65,6 +69,7 @@ suite('HU-02 / HU-08 con PostgreSQL Docker local', () => {
     await prisma.novedadHistorial.deleteMany({ where: { novedad: { instalacion_id: instalacionId } } });
     await prisma.novedad.deleteMany({ where: { instalacion_id: instalacionId } });
     await prisma.solicitud.deleteMany({ where: { usuario_id: { in: ids } } });
+    await prisma.asistencia.deleteMany({ where: { instalacion_id: instalacionId } });
     await prisma.turno.deleteMany({ where: { instalacion_id: instalacionId } });
     await prisma.usuario.deleteMany({ where: { id: { in: ids } } });
     await prisma.instalacion.deleteMany({ where: { id: instalacionId } });
@@ -111,7 +116,7 @@ suite('HU-02 / HU-08 con PostgreSQL Docker local', () => {
     expect(n.gps_dentro_rango).toBe(false);
   });
   test('flujo crear → asignar → escalar → resolver deja exactamente cuatro entradas', async () => {
-    const n = await service.crear(datos, null, guardia);
+    const n = await service.crear({ ...datos, tipo: 'Falla técnica' }, null, guardia);
     const asignada = await service.asignar(n.id, central.id, supervisor);
     expect(asignada.estado).toBe(ESTADO_NOVEDAD.EN_ATENCION);
     expect(asignada.responsable.id).toBe(central.id);
