@@ -4,7 +4,7 @@ import { arcoAstrolabio, estadoRelojTurno, intervaloRelojTurno, puntoAstrolabio,
 import "./RelojTurno.css";
 
 const GRADUACIONES = Array.from({ length: 72 }, (_, i) => i);
-const ESTRELLAS = [[82, 104], [210, 72], [78, 202], [236, 202], [92, 252], [208, 252]];
+const ESTRELLAS = [[92, 104], [228, 104], [78, 218], [242, 218], [160, 262]];
 
 /** Reloj informativo aislado del estado, las peticiones y los botones del marcaje. */
 export function RelojTurno({ turno, finalizado = false }) {
@@ -48,16 +48,17 @@ export function RelojTurno({ turno, finalizado = false }) {
             })}
           </g>
           <g className="gc-reloj-turno__rete" aria-hidden="true">
-            <circle cx="166" cy="151" r="107" />
-            <ellipse cx="160" cy="160" rx="88" ry="125" transform="rotate(-27 160 160)" />
-            <path d="M49 161C59 58 215 45 264 134M65 225C123 292 269 206 255 111M83 83C63 213 202 292 240 217M51 194C134 254 243 236 265 153" />
+            <circle cx="160" cy="160" r="107" />
+            <ellipse cx="160" cy="160" rx="88" ry="125" />
+            <ellipse cx="160" cy="160" rx="125" ry="88" />
+            <path d="M160 35V285M35 160H285" />
           </g>
           <g className="gc-reloj-turno__estrellas" aria-hidden="true">
             {ESTRELLAS.map(([x, y]) => <path key={`${x}-${y}`} d={`M${x} ${y - 4}L${x + 1} ${y - 1}L${x + 4} ${y}L${x + 1} ${y + 1}L${x} ${y + 4}L${x - 1} ${y + 1}L${x - 4} ${y}L${x - 1} ${y - 1}Z`} />)}
           </g>
           <g className="gc-reloj-turno__alidada" aria-hidden="true">
-            <path d="M83 217L234 162Q240 160 241 164Q242 168 236 170L87 225Q80 227 79 223Q78 219 83 217Z" />
-            <circle cx="160" cy="193" r="7" /><circle cx="160" cy="193" r="3" />
+            <path d="M92 190H228" />
+            <circle cx="160" cy="190" r="7" /><circle cx="160" cy="190" r="3" />
           </g>
           <path className="gc-reloj-turno__programado" d={arcoAstrolabio(0, 1)} />
           <path className="gc-reloj-turno__transcurrido" d={arcoAstrolabio(0, estado.progreso)} />
