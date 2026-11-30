@@ -3,6 +3,7 @@ import { T } from "../../theme/theme";
 import { Icon } from "./Icon";
 import { ahoraChile, sumarDias } from "../../utils/fechaChile";
 import { franjaDe } from "../../utils/novedades";
+import { TablaNovedades } from "./BusquedaNovedades";
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
@@ -25,9 +26,9 @@ function etiqueta(clave) {
 
 // Carrusel semanal: una semana (lun–dom) a la vez; se puede navegar libremente hacia atrás hasta la semana actual, haya o no registros.
 // render(item, { compacta: true }) dibuja cada novedad dentro de la columna de su día.
-export function NovedadesPorDia({ items, render, campoFecha = "created_at", semanal = true, vacio = "No hay novedades.", ordenar = null }) {
+export function NovedadesPorDia({ items, render, campoFecha = "created_at", semanal = true, vacio = "No hay novedades.", ordenar = null, tabla = null }) {
   if (!semanal) return <ListaPlana items={items} render={render} campoFecha={campoFecha} vacio={vacio} ordenar={ordenar} />;
-  return <CarruselSemanal items={items} render={render} campoFecha={campoFecha} />;
+  return <CarruselSemanal items={items} render={render} campoFecha={campoFecha} tabla={tabla} />;
 }
 
 // Lista simple (sin calendario) para vistas de "recientes": de la más nueva a la más antigua, con separador Día/Noche.
@@ -63,7 +64,7 @@ function ListaPlana({ items, render, campoFecha, vacio, ordenar }) {
   );
 }
 
-function CarruselSemanal({ items, render, campoFecha }) {
+function CarruselSemanal({ items, render, campoFecha, tabla }) {
   const semanaActual = lunesDe(ahoraChile().fecha);
   const [clave, setClave] = useState(semanaActual);
 
@@ -101,6 +102,11 @@ function CarruselSemanal({ items, render, campoFecha }) {
         </div>
         {flecha(clave >= semanaActual, () => setClave(sumarDias(clave, 7)), "der", "Semana siguiente")}
       </div>
+      {tabla ? (
+        lista.length === 0
+          ? <div style={{ padding: "28px 12px", textAlign: "center", color: T.textMut, border: `1px solid ${T.border}`, borderRadius: T.radius, background: T.bgCard }}>Sin novedades esta semana.</div>
+          : <TablaNovedades filas={lista} agrupada onAbrir={tabla.onAbrir} mostrarGuardia={tabla.mostrarGuardia ?? true} />
+      ) : (
         <div className="nov-semana">
             {Array.from({ length: 7 }, (_, i) => sumarDias(clave, i)).map((dia) => {
               // Dentro de cada día se lee como línea de tiempo: de la madrugada a la noche
@@ -155,6 +161,7 @@ function CarruselSemanal({ items, render, campoFecha }) {
               );
             })}
         </div>
+      )}
     </div>
   );
 }

@@ -22,6 +22,59 @@ function Resaltado({ texto, consulta }) {
   return <>{t.slice(0, i)}<mark>{t.slice(i, i + q.length)}</mark>{t.slice(i + q.length)}</>;
 }
 
+const DIA_LARGO = new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", month: "short", timeZone: "America/Santiago" });
+const claveDia = (iso) => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Santiago" }).format(new Date(iso));
+
+/**
+ * Tabla de novedades. Con `agrupada` no repite la fecha en cada fila: las separa por día (más reciente arriba).
+ */
+export function TablaNovedades({ filas, onAbrir, mostrarGuardia = true, consulta = "", agrupada = false }) {
+  const hoy = claveDia(new Date().toISOString());
+  const fila = (n) => {
+    const urg = n.urgencia ?? "verde";
+    const rutina = esRutina(n);
+    return (
+      <button key={n.id} type="button" role="row" className={`gc-busq__fila${rutina ? " gc-busq__fila--rutina" : ""}`} style={{ "--c": URGENCIA[urg] ?? URGENCIA.verde }} onClick={() => onAbrir(n)} title="Ver detalle">
+        {!agrupada && <span data-etq="Fecha">{fechaCorta(n.created_at)}</span>}
+        <span data-etq="Hora" className="gc-busq__mono">{horaNovedad(n.created_at)}</span>
+        <span className="gc-busq__tipo"><Resaltado texto={n.tipo} consulta={consulta} />{esAutomatica(n) && <small className="gc-busq__auto">auto</small>}</span>
+        <span><Resaltado texto={n.instalacion?.nombre ?? "—"} consulta={consulta} /></span>
+        {mostrarGuardia && <span><Resaltado texto={n.usuario?.nombre ?? "—"} consulta={consulta} /></span>}
+        <span className="gc-busq__desc"><Resaltado texto={n.descripcion} consulta={consulta} /></span>
+        <span><span className="gc-busq__urg">{rutina ? "rutina" : urg}</span></span>
+      </button>
+    );
+  };
+  const cabecera = (
+    <div className="gc-busq__fila gc-busq__fila--cab" role="row">
+      {!agrupada && <span>Fecha</span>}<span>Hora</span><span>Tipo</span><span>Instalación</span>{mostrarGuardia && <span>Guardia</span>}<span>Descripción</span><span>Urgencia</span>
+    </div>
+  );
+  const clases = `gc-busq__tabla${mostrarGuardia ? "" : " gc-busq__tabla--sin-guardia"}${agrupada ? " gc-busq__tabla--sin-fecha" : ""}`;
+  if (!agrupada) return <div className={clases} role="table" aria-label="Novedades">{cabecera}{filas.map(fila)}</div>;
+
+  const dias = [];
+  for (const n of filas) {
+    const k = claveDia(n.created_at);
+    const grupo = dias.find((d) => d.k === k);
+    if (grupo) grupo.items.push(n); else dias.push({ k, items: [n] });
+  }
+  return (
+    <div className={clases} role="table" aria-label="Novedades de la semana">
+      {cabecera}
+      {dias.map((d) => (
+        <div key={d.k} role="rowgroup">
+          <div className="gc-busq__dia">
+            <strong>{DIA_LARGO.format(new Date(d.items[0].created_at)).replace(/\./g, "")}</strong>{d.k === hoy && <em>hoy</em>}
+            <span>{d.items.length} {d.items.length === 1 ? "registro" : "registros"}</span>
+          </div>
+          {d.items.map(fila)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Buscador + filtros + tabla de resultados.
  * Sin búsqueda ni filtros muestra `children` (el carrusel semanal); con ellos, una tabla de todas las fechas.
@@ -70,7 +123,7 @@ export function BusquedaNovedades({ items, onAbrir, children, filtrosActivos = T
       <div className="gc-busq__barra">
         <label className="gc-busq__campo">
           <Icon name="search" size={16} color={T.textMut} />
-          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar por guardia, instalación o texto…" aria-label="Buscar novedades" />
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={mostrarGuardia ? "Buscar por guardia, instalación o texto…" : "Buscar por tipo o texto…"} aria-label="Buscar novedades" />
           {q && <button type="button" aria-label="Borrar búsqueda" onClick={() => setQ("")}><Icon name="x" size={14} /></button>}
         </label>
         <button type="button" className={`gc-busq__filtros${panel || activos ? " gc-busq__filtros--on" : ""}`} aria-expanded={panel} onClick={() => setPanel(p => !p)}>
@@ -121,26 +174,7 @@ export function BusquedaNovedades({ items, onAbrir, children, filtrosActivos = T
       {!buscando ? children : resultados.length === 0 ? (
         <div className="gc-busq__vacio">No se encontraron novedades con esos criterios.</div>
       ) : (
-        <div className={`gc-busq__tabla${mostrarGuardia ? "" : " gc-busq__tabla--sin-guardia"}`} role="table" aria-label="Resultados de búsqueda">
-          <div className="gc-busq__fila gc-busq__fila--cab" role="row">
-            <span>Fecha</span><span>Hora</span><span>Tipo</span><span>Instalación</span>{mostrarGuardia && <span>Guardia</span>}<span>Descripción</span><span>Urgencia</span>
-          </div>
-          {resultados.map(n => {
-            const urg = n.urgencia ?? "verde";
-            const rutina = esRutina(n);
-            return (
-              <button key={n.id} type="button" role="row" className={`gc-busq__fila${rutina ? " gc-busq__fila--rutina" : ""}`} style={{ "--c": URGENCIA[urg] ?? URGENCIA.verde }} onClick={() => onAbrir(n)} title="Ver detalle">
-                <span data-etq="Fecha">{fechaCorta(n.created_at)}</span>
-                <span data-etq="Hora" className="gc-busq__mono">{horaNovedad(n.created_at)}</span>
-                <span className="gc-busq__tipo"><Resaltado texto={n.tipo} consulta={q} />{esAutomatica(n) && <small className="gc-busq__auto">auto</small>}</span>
-                <span><Resaltado texto={n.instalacion?.nombre ?? "—"} consulta={q} /></span>
-                {mostrarGuardia && <span><Resaltado texto={n.usuario?.nombre ?? "—"} consulta={q} /></span>}
-                <span className="gc-busq__desc"><Resaltado texto={n.descripcion} consulta={q} /></span>
-                <span><span className="gc-busq__urg">{rutina ? "rutina" : urg}</span></span>
-              </button>
-            );
-          })}
-        </div>
+        <TablaNovedades filas={resultados} onAbrir={onAbrir} mostrarGuardia={mostrarGuardia} consulta={q} />
       )}
     </div>
   );

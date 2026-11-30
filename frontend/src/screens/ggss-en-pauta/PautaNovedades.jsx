@@ -363,7 +363,7 @@ export function PautaNovedades({ user }) {
 
       {vista === "libro" ? (
         <BusquedaNovedades key={vista} items={visibles} onAbrir={setDetalle} filtrosActivos={["categoria", "urgencia"]} mostrarGuardia={false}>
-        <NovedadesPorDia items={visibles} semanal vacio="No hay novedades en las últimas 12 h." render={(n, { compacta }) => {
+        <NovedadesPorDia items={visibles} semanal tabla={{ onAbrir: setDetalle, mostrarGuardia: false }} vacio="No hay novedades en las últimas 12 h." render={(n, { compacta }) => {
           const urgencia = n.urgencia ?? "verde";
           const colors   = URGENCIA_COLOR[urgencia] ?? URGENCIA_COLOR.verde;
           if (compacta) return <Aparecer key={n.id} grupo="PautaNovedades:compactas" className="g8-novedad-compacta"><NovedadMini n={n} /></Aparecer>;

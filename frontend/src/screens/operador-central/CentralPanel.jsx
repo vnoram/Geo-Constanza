@@ -466,7 +466,7 @@ function IncidentesPanel({ token, novedadId, onNovedadAbierta }) {
       {vista === "resueltas" ? (
         // Historial: carrusel semanal y, al buscar o filtrar, tabla de todas las fechas
         <BusquedaNovedades key={vista} items={visibles} onAbrir={setDetalle} filtrosActivos={["instalacion", "urgencia", "guardia", "resolvio"]}>
-          <NovedadesPorDia items={visibles} render={(n) => (
+          <NovedadesPorDia items={visibles} tabla={{ onAbrir: setDetalle }} render={(n) => (
             <NovedadMini key={n.id} n={n} instalacion={n.instalacion?.nombre} onClick={() => setDetalle(n)} />
           )} />
         </BusquedaNovedades>
