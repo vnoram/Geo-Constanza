@@ -459,7 +459,7 @@ export function SupNovedades({ user }) {
         })}
       </div>
 
-      <NovedadesPorDia items={visibles} semanal={vista !== "recientes"} vacio="No hay novedades en las últimas 12 h." render={(n, { compacta }) => (
+      <NovedadesPorDia items={visibles} semanal={vista === "resueltas" || vista === "rondas"} vacio={vista === "pendientes" ? "No hay novedades pendientes. Todo al día." : "No hay novedades en las últimas 12 h."} render={(n, { compacta }) => (
         compacta
           ? <NovedadMini key={n.id} n={n} instalacion={n.instalacion?.nombre} onClick={() => setDetalle(n)} />
           : <TarjetaNovedadCompacta key={n.id} n={n} onClick={() => setDetalle(n)} />
