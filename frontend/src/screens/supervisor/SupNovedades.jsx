@@ -16,6 +16,7 @@ import { Dialogo } from "../../components/ui/Dialogo";
 import { SOCKET_URL } from "../../config/api";
 import { esRutina, horaNovedad } from "../../utils/novedades";
 import { NovedadesPorDia } from "../../components/ui/NovedadesPorDia";
+import { BusquedaNovedades } from "../../components/ui/BusquedaNovedades";
 import { NovedadMini } from "../../components/ui/NovedadMini";
 import { IconoFranja } from "../../components/ui/IconoFranja";
 
@@ -459,11 +460,21 @@ export function SupNovedades({ user }) {
         })}
       </div>
 
-      <NovedadesPorDia items={visibles} semanal={vista === "resueltas" || vista === "rondas"} vacio={vista === "pendientes" ? "No hay novedades pendientes. Todo al día." : "No hay novedades en las últimas 12 h."} render={(n, { compacta }) => (
-        compacta
-          ? <NovedadMini key={n.id} n={n} instalacion={n.instalacion?.nombre} onClick={() => setDetalle(n)} />
-          : <TarjetaNovedadCompacta key={n.id} n={n} onClick={() => setDetalle(n)} />
-      )} />
+      {vista === "resueltas" || vista === "rondas" ? (
+        <BusquedaNovedades key={vista} items={visibles} onAbrir={setDetalle}>
+        <NovedadesPorDia items={visibles} semanal={vista === "resueltas" || vista === "rondas"} vacio={vista === "pendientes" ? "No hay novedades pendientes. Todo al día." : "No hay novedades en las últimas 12 h."} render={(n, { compacta }) => (
+          compacta
+            ? <NovedadMini key={n.id} n={n} instalacion={n.instalacion?.nombre} onClick={() => setDetalle(n)} />
+            : <TarjetaNovedadCompacta key={n.id} n={n} onClick={() => setDetalle(n)} />
+        )} />
+        </BusquedaNovedades>
+      ) : (
+        <NovedadesPorDia items={visibles} semanal={vista === "resueltas" || vista === "rondas"} vacio={vista === "pendientes" ? "No hay novedades pendientes. Todo al día." : "No hay novedades en las últimas 12 h."} render={(n, { compacta }) => (
+          compacta
+            ? <NovedadMini key={n.id} n={n} instalacion={n.instalacion?.nombre} onClick={() => setDetalle(n)} />
+            : <TarjetaNovedadCompacta key={n.id} n={n} onClick={() => setDetalle(n)} />
+        )} />
+      )}
 
       <AnimatePresence>{detalle && (
         <DetalleNovedadModal
