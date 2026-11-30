@@ -18,6 +18,8 @@ import { ahoraChile, lunesDe, sumarDias } from "../../utils/fechaChile";
 import { SemanaTurnos } from "../supervisor/SemanaTurnos";
 import { ModalEditarTurno } from "../supervisor/SupGuardias";
 import { formatearRut } from "../../utils/rut";
+import { normalizar, normalizarRut } from "../../utils/tiempo";
+import { BarraFiltros, SinCoincidencias } from "../../components/ui/BarraFiltros";
 import { Aviso } from "../../components/ui/Aviso";
 import { esCentroOperativo } from "../../utils/instalaciones";
 
@@ -56,22 +58,37 @@ function ModalPauta4x4({ onClose, onSuccess, guardias, instalaciones }) {
   const [error, setError] = useState("");
 
   const set = (key) => (val) => setForm((f) => ({ ...f, [key]: val }));
-  // Primero se elige la instalación; la lista de guardias se filtra por ella:
-  // los asignados a esa instalación y, al final, los que no tienen instalación asignada.
-  const guardiasDeInstalacion = form.instalacion_id
-    ? [
-        ...guardias.filter((g) => g.instalacion_asignada_id === form.instalacion_id),
-        ...guardias.filter((g) => !g.instalacion_asignada_id),
-      ]
-    : [];
+  // Primero se busca al guardia; la instalación se propone según su asignación actual
+  // y se puede cambiar (ej.: el guardia pasa a cubrir otra instalación).
+  const [busqueda, setBusqueda] = useState("");
+  const [filtroPersonal, setFiltroPersonal] = useState("todos");
+  const activos = guardias
+    .filter((g) => g.estado === "activo")
+    .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es"));
+  const nombreInstalacion = (id) => instalaciones.find((i) => i.id === id)?.nombre;
+  const q = normalizar(busqueda);
+  const qRut = normalizarRut(busqueda);
+  const listaGuardias = activos
+    .filter((g) => filtroPersonal === "todos"
+      || (filtroPersonal === "con" && g.instalacion_asignada_id)
+      || (filtroPersonal === "sin" && !g.instalacion_asignada_id))
+    .filter((g) => !q || normalizar(g.nombre).includes(q)
+      || normalizar(nombreInstalacion(g.instalacion_asignada_id)).includes(q)
+      || (qRut && normalizarRut(g.rut).includes(qRut)));
+  const filtrosGuardia = [
+    { id: "todos", etiqueta: "Todos", n: activos.length },
+    { id: "con", etiqueta: "Con instalación", n: activos.filter((g) => g.instalacion_asignada_id).length },
+    { id: "sin", etiqueta: "Sin instalación", n: activos.filter((g) => !g.instalacion_asignada_id).length },
+  ];
   const guardiaSel = guardias.find((x) => x.id === form.usuario_id);
-  const elegirInstalacion = (id) => {
-    setForm((f) => {
-      const g = guardias.find((x) => x.id === f.usuario_id);
-      // Si el guardia elegido es de otra instalación, se limpia.
-      const sigue = g && (!g.instalacion_asignada_id || g.instalacion_asignada_id === id);
-      return { ...f, instalacion_id: id, usuario_id: sigue ? f.usuario_id : "" };
-    });
+  const instalacionHabitual = guardiaSel?.instalacion_asignada_id || "";
+  const elegirGuardia = (g) => {
+    setForm((f) => ({
+      ...f,
+      usuario_id: g.id,
+      // Propone su instalación habitual; si ya había elegido otra a mano, se respeta.
+      instalacion_id: f.usuario_id === g.id ? f.instalacion_id : (g.instalacion_asignada_id || f.instalacion_id),
+    }));
   };
 
   // Detectar turno nocturno para mostrar aviso informativo
@@ -124,7 +141,7 @@ function ModalPauta4x4({ onClose, onSuccess, guardias, instalaciones }) {
     }}>
       <Aparecer salida className="admin-modal" style={{
         background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radius,
-        padding: 28, width: "100%", maxWidth: 480, maxHeight: "90vh", overflowY: "auto",
+        padding: 28, width: "100%", maxWidth: 540, maxHeight: "90vh", overflowY: "auto",
       }}>
         {/* Header */}
         <div className="admin-list-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
@@ -183,27 +200,60 @@ function ModalPauta4x4({ onClose, onSuccess, guardias, instalaciones }) {
           </div>
         ) : (
           <>
-            <Select
-              label="Instalación"
-              value={form.instalacion_id}
-              onChange={elegirInstalacion}
-              placeholder="Seleccionar instalación..."
-              options={instalaciones.map((i) => ({
-                value: i.id,
-                label: i.nombre,
-              }))}
+            <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: T.textSec, marginBottom: 8, letterSpacing: 1.5, textTransform: "uppercase" }}>
+              Guardia (GGSS)
+            </label>
+            <BarraFiltros
+              busqueda={busqueda} onBusqueda={setBusqueda}
+              placeholder="Buscar por nombre, RUT o instalación…"
+              filtros={filtrosGuardia} filtro={filtroPersonal} onFiltro={setFiltroPersonal}
+              etiquetaGrupo="Filtrar guardias"
             />
+            <div role="listbox" aria-label="Guardias" style={{
+              maxHeight: 210, overflowY: "auto", border: `1px solid ${T.border}`,
+              borderRadius: T.radius, background: T.bgInput, marginBottom: 14,
+            }}>
+              {listaGuardias.length === 0 ? (
+                <SinCoincidencias hayFiltros={!!busqueda || filtroPersonal !== "todos"} onLimpiar={() => { setBusqueda(""); setFiltroPersonal("todos"); }}>
+                  Ningún guardia coincide.
+                </SinCoincidencias>
+              ) : listaGuardias.map((g) => {
+                const sel = g.id === form.usuario_id;
+                return (
+                  <button key={g.id} type="button" role="option" aria-selected={sel} onClick={() => elegirGuardia(g)} style={{
+                    display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left",
+                    padding: "9px 12px", minHeight: 44, cursor: "pointer", fontFamily: FONT.ui,
+                    background: sel ? T.accentGhost : "transparent", color: T.text,
+                    border: "none", borderLeft: `3px solid ${sel ? T.accent : "transparent"}`,
+                    borderBottom: `1px solid ${T.border}`,
+                  }}>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: "block", fontSize: 13, fontWeight: 600 }}>{g.nombre}</span>
+                      <span style={{ display: "block", fontSize: 11, color: T.textMut }}>
+                        {formatearRut(g.rut)} · {nombreInstalacion(g.instalacion_asignada_id) || "sin instalación"}
+                      </span>
+                    </span>
+                    {sel && <Icon name="check" size={16} color={T.accent} />}
+                  </button>
+                );
+              })}
+            </div>
 
             <Select
-              label="Guardia (GGSS)"
-              value={form.usuario_id}
-              onChange={set("usuario_id")}
-              placeholder={form.instalacion_id ? "Seleccionar guardia..." : "Primero elige la instalación"}
-              options={guardiasDeInstalacion.map((g) => ({
-                value: g.id,
-                label: `${g.nombre} · ${formatearRut(g.rut)}${g.instalacion_asignada_id ? "" : " · sin instalación"}`,
+              label="Instalación donde hará la pauta"
+              value={form.instalacion_id}
+              onChange={set("instalacion_id")}
+              placeholder={guardiaSel ? "Seleccionar instalación..." : "Primero elige al guardia"}
+              options={instalaciones.map((i) => ({
+                value: i.id,
+                label: i.id === instalacionHabitual ? `${i.nombre} (habitual)` : i.nombre,
               }))}
             />
+            {guardiaSel && form.instalacion_id && instalacionHabitual && form.instalacion_id !== instalacionHabitual && (
+              <div style={{ fontSize: 12, color: T.yellow, marginTop: -8, marginBottom: 14 }}>
+                Cambio de instalación: {guardiaSel.nombre} está asignado a {nombreInstalacion(instalacionHabitual)} y esta pauta será en {nombreInstalacion(form.instalacion_id)}.
+              </div>
+            )}
 
             <div style={{ fontSize: 12, fontWeight: 500, color: T.textSec, marginBottom: 6 }}>Primer día de la pauta</div>
             <div style={{ fontSize: 11, color: T.textMut, marginBottom: 8 }}>
