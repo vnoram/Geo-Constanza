@@ -94,6 +94,7 @@ const crear = async (data) => {
   if (!ROLES_DE_EMPRESA.includes(campos.rol)) throw rechazo('Rol de usuario inválido.');
   if (campos.rol === ROLES.ADMINISTRADOR) throw rechazo('No se pueden crear administradores desde el sistema.');
   campos.rut = validarRut(campos.rut);
+  if (campos.instalacion_asignada_id === '') campos.instalacion_asignada_id = null;
 
   const password_hash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), BCRYPT_ROUNDS);
 
@@ -127,6 +128,7 @@ const editar = async (id, data) => {
   // eslint-disable-next-line no-unused-vars
   const { instalacionIds, comunas, password: _descartada, ...campos } = data;
   if (campos.rut !== undefined) campos.rut = validarRut(campos.rut);
+  if (campos.instalacion_asignada_id === '') campos.instalacion_asignada_id = null;
   if (campos.rol !== undefined) {
     if (!ROLES_DE_EMPRESA.includes(campos.rol)) throw rechazo('Rol de usuario inválido.');
     const actual = await prisma.usuario.findUnique({ where: { id }, select: { rol: true } });

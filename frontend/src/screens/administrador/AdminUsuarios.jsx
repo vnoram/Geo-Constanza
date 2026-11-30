@@ -85,6 +85,8 @@ function UsuarioModal({ inicial, instalaciones: todas, onClose, onSaved }) {
     const payload = { ...form };
     if (payload.rol !== ROL.SUPERVISOR)           delete payload.instalacionIds;
     if (![ROL.GGSS, ROL.OPERADOR_CENTRAL].includes(payload.rol)) delete payload.instalacion_asignada_id;
+    // "Sin asignar" no es un id: mandar "" rompe la clave foránea y el servidor responde "Registro no encontrado".
+    if (!payload.instalacion_asignada_id) payload.instalacion_asignada_id = null;
 
     setLoading(true);
     try {
