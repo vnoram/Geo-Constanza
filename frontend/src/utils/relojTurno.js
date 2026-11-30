@@ -98,6 +98,15 @@ export function arcoAstrolabio(desde, hasta, radio = 131) {
 
 /** Posición (0 = inicio del turno, 1 = fin) de una hora "HH:MM" del mismo turno.
  * Una entrada anticipada queda en 0; si pasa de medianoche cuenta como del día siguiente. */
+/** Minutos que la hora marcada se adelantó al inicio del turno (0 si no fue antes). */
+export function minutosAnticipo(intervalo, hora) {
+  const min = minutosHora(hora);
+  if (!intervalo || min === null) return 0;
+  let m = min;
+  if (m < intervalo.inicioMin - 120) m += 1440;
+  return Math.max(0, Math.min(120, intervalo.inicioMin - m));
+}
+
 export function progresoHora(intervalo, hora) {
   const min = minutosHora(hora);
   if (!intervalo || min === null) return null;

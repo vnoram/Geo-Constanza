@@ -1,9 +1,9 @@
 .gc-reloj-turno { width: 340px; max-width: 100%; min-width: 0; color: var(--gc-text); }
 .gc-reloj-turno__esfera { position: relative; aspect-ratio: 464 / 342; }
 button.gc-reloj-turno__esfera { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
-button.gc-reloj-turno__esfera:focus-visible { outline: 2px solid var(--gc-focus-text, #B39BE0); outline-offset: 4px; }
+button.gc-reloj-turno__esfera:focus-visible { outline: 2px solid var(--gc-focus-text, #4FC3F7); outline-offset: 4px; }
 button.gc-reloj-turno__esfera:disabled { cursor: progress; }
-.gc-reloj-turno__svg :is(path.gc-reloj-turno__programado, path.gc-reloj-turno__seguimiento, path.gc-reloj-turno__exceso) { fill: none; }
+.gc-reloj-turno__svg :is(path.gc-reloj-turno__programado, path.gc-reloj-turno__seguimiento, path.gc-reloj-turno__exceso, path.gc-reloj-turno__anticipo) { fill: none; }
 .gc-reloj-turno__medallon .gc-reloj-turno__medallon-sub { font: 9.5px var(--font-ui, sans-serif); fill: var(--gc-text-2); }
 .gc-reloj-turno__aguja-larga, .gc-reloj-turno__aguja-fina { transform-origin: 160px 160px; }
 .gc-reloj-turno[data-cargando] .gc-reloj-turno__aguja-larga { animation: gc-aguja-giro 1.8s linear infinite; }
@@ -15,6 +15,7 @@ button.gc-reloj-turno__esfera:disabled { cursor: progress; }
 .gc-reloj-turno__seguimiento--atraso { stroke: #E5252A; }
 .gc-reloj-turno__seguimiento--puntual { stroke: var(--gc-ok); }
 .gc-reloj-turno__exceso { stroke: var(--gc-alert); stroke-width: 6; }
+.gc-reloj-turno__anticipo { stroke: #4FC3F7; stroke-width: 6; fill: none; }
 .gc-reloj-turno__extremos line { stroke: var(--gc-text-2); stroke-width: 1; }
 .gc-reloj-turno__extremos text { fill: var(--gc-text); font: 16px var(--font-mono); }
 .gc-reloj-turno__svg .gc-reloj-turno__ahora { fill: var(--gc-text); }
@@ -30,6 +31,7 @@ button.gc-reloj-turno__esfera:disabled { cursor: progress; }
 .gc-reloj-turno__clave--puntual { background: var(--gc-ok); }
 .gc-reloj-turno__clave--atraso { background: #E5252A; }
 .gc-reloj-turno__clave--exceso { background: var(--gc-alert); }
+.gc-reloj-turno__clave--anticipo { background: #4FC3F7; }
 .gc-reloj-turno__sin-horario { color: var(--gc-text-2); font-size: 13px; }
 .gc-reloj-turno__graduacion line { stroke: #2C2F22; stroke-width: 1; }
 .gc-reloj-turno__escala text { fill: #262A1D; font: 500 6.5px var(--font-mono); opacity: .85; }

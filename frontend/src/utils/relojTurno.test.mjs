@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { progresoHora, arcoAstrolabio, puntoAstrolabio, arcoReloj, estadoRelojTurno, intervaloRelojTurno, puntoReloj } from "./relojTurno.js";
+import { minutosAnticipo, progresoHora, arcoAstrolabio, puntoAstrolabio, arcoReloj, estadoRelojTurno, intervaloRelojTurno, puntoReloj } from "./relojTurno.js";
 
 import { geocercaDelMarcaje } from "./geocercaMarcaje.js";
 
@@ -129,4 +129,11 @@ test("progresoHora ubica la hora de marca dentro del turno, incluso pasada la me
   assert.equal(progresoHora(noche, "07:00"), 1);
   assert.equal(progresoHora(noche, "x"), null);
   assert.equal(progresoHora(null, "19:00"), null);
+});
+
+test("minutosAnticipo mide cuánto antes del inicio se marcó (0 si no fue antes)", () => {
+  const i = intervaloRelojTurno({ fecha: "2026-11-30", hora_inicio: "07:00", hora_fin: "19:00" });
+  assert.equal(minutosAnticipo(i, "06:45"), 15);
+  assert.equal(minutosAnticipo(i, "07:05"), 0);
+  assert.equal(minutosAnticipo(i, null), 0);
 });
