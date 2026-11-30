@@ -5,7 +5,7 @@ import { Esqueleto } from "../../components/ui/Esqueleto";
 import { Selector } from "../../components/ui/Selector";
 import "./AdminVisual.css";
 import { ResumenAnillo } from "../../components/ui/ResumenAnillo";
-import { BarraFiltros, SinCoincidencias } from "../../components/ui/BarraFiltros";
+import { SinCoincidencias } from "../../components/ui/BarraFiltros";
 import { normalizar, normalizarRut } from "../../utils/tiempo";
 import { Icon } from "../../components/ui/Icon";
 import { useState, useEffect } from "react";
@@ -338,8 +338,16 @@ export function AdminUsuarios() {
                 ? { icono: "triangle-alert", valor: nSinAsignacion, etiqueta: "Sin asignación · ver", tono: "ambar", onClick: () => setFiltro("sinAsignacion") }
                 : { icono: "circle-check", valor: 0, etiqueta: "Todos con asignación", tono: "verde" },
             ]} />
-          <BarraFiltros busqueda={busqueda} onBusqueda={setBusqueda} placeholder="Buscar por nombre, correo o RUT…"
-            filtros={FILTROS} filtro={filtro} onFiltro={setFiltro} etiquetaGrupo="Filtrar por rol o estado" />
+          <div className="gc-barra">
+            <label className="gc-buscar">
+              <Icon name="search" size={15} color={T.textMut} />
+              <input type="search" value={busqueda} onChange={(ev) => setBusqueda(ev.target.value)} placeholder="Buscar por nombre, correo o RUT…" aria-label="Buscar por nombre, correo o RUT" />
+            </label>
+            <div style={{ flex: "0 0 210px" }}>
+              <Selector bloque etiqueta="Filtrar por rol o estado" value={filtro} onChange={setFiltro}
+                opciones={FILTROS.map((f) => ({ valor: f.id, etiqueta: `${f.etiqueta} · ${f.n}` }))} />
+            </div>
+          </div>
         </>
       )}
 
