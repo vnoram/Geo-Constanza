@@ -2,6 +2,7 @@ import { Aparecer } from "../../components/ui/Aparecer";
 import { Esqueleto } from "../../components/ui/Esqueleto";
 import "./PautaVisual.css";
 import { useState, useEffect, useCallback } from "react";
+import { toast } from "sonner";
 import { FONT, T } from "../../theme/theme";
 import { Btn } from "../../components/ui/Btn";
 import { Badge } from "../../components/ui/Badge";
@@ -234,8 +235,16 @@ export function PautaTurno({ user }) {
       };
       setMarcaje(m);
       cacheWrite(CACHE_KEYS.pautaMarcajeHoy, m);
+      if (data.verificacion_gps === "por_revisar") {
+        toast.warning("Entrada registrada, pero necesita la aprobación de tu supervisor.", {
+          description: data.mensaje_gps || "Tu ubicación quedó fuera del rango exacto, dentro de la extensión permitida.",
+          duration: 9000,
+        });
+      } else {
+        toast.success("Entrada registrada. Ubicación verificada.");
+      }
     } catch (err) {
-      setError(err.message);
+      toast.error("El marcaje no fue efectivo", { description: err.message, duration: 9000 });
     } finally {
       setLoadingMarcaje(false);
     }
@@ -297,8 +306,9 @@ export function PautaTurno({ user }) {
       const m = { ...marcaje, hora_salida: horaChile(data.hora_salida) };
       setMarcaje(m);
       cacheWrite(CACHE_KEYS.pautaMarcajeHoy, m);
+      toast.success("Salida registrada.");
     } catch (err) {
-      setError(err.message);
+      toast.error("El marcaje no fue efectivo", { description: err.message, duration: 9000 });
     } finally {
       setLoadingMarcaje(false);
     }
@@ -308,10 +318,6 @@ export function PautaTurno({ user }) {
   const yaEntro = !!marcaje?.hora_entrada;
   const yaSalio = !!marcaje?.hora_salida;
   const pulseColor = yaSalio ? T.accent : yaEntro ? T.yellow : T.accent;
-  const radioInstalacion = Number(turno?.instalacion?.radio_geofence_m);
-  const umbralPrecision = Number.isFinite(radioInstalacion) && radioInstalacion > 0
-    ? radioInstalacion
-    : 100;
 
   return (
     <Aparecer className="guard-screen pauta-visual">
@@ -528,17 +534,6 @@ export function PautaTurno({ user }) {
               {precisionGps !== null && (
                 <div style={{ fontSize: 12, color: T.textSec, marginBottom: 10 }}>
                   Precisión de tu ubicación: ±{precisionGps} m
-                </div>
-              )}
-              {precisionGps > umbralPrecision && (
-                <div style={{
-                  background: T.yellowGhost, border: `1px solid ${T.yellow}44`,
-                  borderRadius: T.radius, padding: 10, marginBottom: 10,
-                  fontSize: 12, color: T.yellow,
-                }}>
-                  {precisionGps > PRECISION_MAX_MARCAJE_M
-                    ? `Tu ubicación en este equipo es demasiado imprecisa (más de ${PRECISION_MAX_MARCAJE_M} m de error; un computador no tiene GPS). El marcaje no será efectivo: márcalo desde un celular con GPS, en la instalación.`
-                    : "Tu ubicación en este equipo es imprecisa. Puedes marcar, pero un supervisor revisará tu marcaje. Para que quede verificado, acércate al punto de marcaje o usa un celular."}
                 </div>
               )}
               {loadingMarcaje && (
