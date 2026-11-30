@@ -3,9 +3,21 @@ import { T } from "../../theme/theme";
 import { arcoAstrolabio, estadoRelojTurno, intervaloRelojTurno, puntoAstrolabio, puntoReloj } from "../../utils/relojTurno";
 import "./RelojTurno.css";
 
-const GRADUACIONES = Array.from({ length: 49 }, (_, i) => i);
-const CUARTOS = [0.25, 0.5, 0.75];
-const fmtHora = (min) => { const m = Math.round(min) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+const GRADUACIONES = Array.from({ length: 37 }, (_, i) => i); // 0°→90°→0°, una marca cada 5°
+const grados = (k) => (k <= 18 ? k : 36 - k) * 5;
+const ETIQUETAS = GRADUACIONES.filter(k => grados(k) >= 10 && grados(k) % 10 === 0);
+// Perfil de la alidada (mitad): [distancia al eje, semiancho]. Ancha en el cubo, afinada y con escalones hacia la punta.
+const PERFIL = [[0, 10], [16, 8], [34, 5.5], [52, 5], [60, 8.5], [66, 5], [74, 5], [82, 10], [90, 4.5], [98, 4], [104, 8], [110, 3.5], [124, 2.5], [138, 0]];
+const DESFASE = 8; // las dos flechas son paralelas pero no están en la misma línea
+const BRAZO = (() => {
+  const perfil = [[-12, 10], ...PERFIL];
+  const pts = [
+    ...perfil.map(([d, w]) => [160 + DESFASE + w, 160 - d]),
+    ...[...perfil].reverse().map(([d, w]) => [160 + DESFASE - w, 160 - d]).slice(1),
+  ];
+  return `M${pts.map(([x, y]) => `${x} ${y}`).join("L")}Z`;
+})();
+const PINULA = "M-21 -2L-18 -6.5L-12 -3.5H12L18 -6.5L21 -2V2L18 6.5L12 3.5H-12L-18 6.5L-21 2Z";
 
 function Esfera({ accion, children }) {
   if (!accion?.onClick) return <div className="gc-reloj-turno__esfera">{children}</div>;
@@ -52,31 +64,35 @@ export function RelojTurno({ turno, finalizado = false, accion = null }) {
       <Esfera accion={accion}>
         <svg className="gc-reloj-turno__svg" viewBox="-44 -26 408 342" role="img" aria-label={resumen}>
           <defs>
-            <clipPath id="gc-astro-ventanas"><circle cx="160" cy="160" r="106" /></clipPath>
+            <linearGradient id="gc-astro-metal" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#6b8478" /><stop offset=".45" stopColor="#3f574c" /><stop offset="1" stopColor="#2f443b" />
+            </linearGradient>
           </defs>
-          <g className="gc-reloj-turno__asa" aria-hidden="true">
-            <circle cx="160" cy="-2" r="14" />
-            <path d="M150 9L146 22H174L170 9Z" />
+          <g className="gc-reloj-turno__trono" aria-hidden="true">
+            <circle cx="160" cy="-4" r="14" />
+            <path d="M160 6L170 12L174 24H146L150 12Z" />
+            <path d="M139 26Q160 16 181 26L176 34H144Z" />
           </g>
-          <circle className="gc-reloj-turno__cuerpo" cx="160" cy="160" r="140" aria-hidden="true" />
-          <circle className="gc-reloj-turno__banda" cx="160" cy="160" r="129" aria-hidden="true" />
-          <circle className="gc-reloj-turno__disco" cx="160" cy="160" r="118" aria-hidden="true" />
-          <g className="gc-reloj-turno__ventanas" clipPath="url(#gc-astro-ventanas)" aria-hidden="true">
-            <rect x="54" y="54" width="98" height="98" rx="26" />
-            <rect x="168" y="54" width="98" height="98" rx="26" />
-            <rect x="54" y="168" width="98" height="80" rx="26" />
-            <rect x="168" y="168" width="98" height="80" rx="26" />
+          <g className="gc-reloj-turno__limbo" aria-hidden="true">
+            <circle className="gc-reloj-turno__limbo-aro" cx="160" cy="160" r="126" />
+            <circle className="gc-reloj-turno__limbo-filo" cx="160" cy="160" r="140" />
+            <circle className="gc-reloj-turno__limbo-filo" cx="160" cy="160" r="112" />
+          </g>
+          <g className="gc-reloj-turno__calado" aria-hidden="true">
+            <rect x="152" y="48" width="16" height="224" />
+            <rect x="48" y="152" width="224" height="16" />
+            <circle className="gc-reloj-turno__contrapeso" cx="160" cy="254" r="42" />
           </g>
           <g className="gc-reloj-turno__graduacion" aria-hidden="true">
             {GRADUACIONES.map(i => {
-              const mayor = i % 12 === 0 ? 2 : i % 4 === 0 ? 1 : 0;
-              const a = puntoReloj(1080 + 720 * i / 48, 139 - 4 - mayor * 4);
-              const b = puntoReloj(1080 + 720 * i / 48, 139);
+              const g = grados(i), mayor = g % 30 === 0 ? 2 : g % 10 === 0 ? 1 : 0;
+              const a = puntoReloj(1080 + 720 * i / 36, 139 - 4 - mayor * 3);
+              const b = puntoReloj(1080 + 720 * i / 36, 139);
               return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
             })}
           </g>
           <g className="gc-reloj-turno__escala" aria-hidden="true">
-            {CUARTOS.map(q => { const t = puntoAstrolabio(q, 122); return <text key={q} x={t.x} y={t.y} textAnchor="middle" dominantBaseline="central">{fmtHora(intervalo.inicioMin + (intervalo.finMin - intervalo.inicioMin) * q)}</text>; })}
+            {ETIQUETAS.map(k => { const t = puntoAstrolabio(k / 36, 121); return <text key={k} x={t.x} y={t.y} textAnchor="middle" dominantBaseline="central" transform={`rotate(${(1080 + 720 * k / 36) / 4 % 360} ${t.x} ${t.y})`}>{grados(k)}</text>; })}
           </g>
           <path className="gc-reloj-turno__programado" d={arcoAstrolabio(0, 1, R)} />
           <path className="gc-reloj-turno__transcurrido" d={arcoAstrolabio(0, estado.progreso, R)} />
@@ -87,23 +103,30 @@ export function RelojTurno({ turno, finalizado = false, accion = null }) {
             <text x="328" y="160" dominantBaseline="central">{turno.hora_fin}</text>
           </g>
           <circle className="gc-reloj-turno__ahora" cx={punto.x} cy={punto.y} r="6" />
-          <g className="gc-reloj-turno__medallon" aria-hidden="true">
-            <circle cx="160" cy="246" r="35" />
-            <circle cx="160" cy="246" r="30" />
-            <text x="160" y="244" textAnchor="middle" dominantBaseline="central">{accion?.etiqueta || (finalizado ? "Fin" : "Turno")}</text>
-            {accion?.subetiqueta && <text className="gc-reloj-turno__medallon-sub" x="160" y="261" textAnchor="middle">{accion.subetiqueta}</text>}
-          </g>
           <g className="gc-reloj-turno__aguja-fina" aria-hidden="true">
             <g transform={`rotate(${anguloMin} 160 160)`} className="gc-reloj-turno__minutero"><line x1="160" y1="190" x2="160" y2="78" /></g>
           </g>
           <g className="gc-reloj-turno__aguja-larga" aria-hidden="true">
             <g transform={`rotate(${anguloLarga} 160 160)`} className="gc-reloj-turno__alidada">
-              <path d="M153 212V58L160 30L167 58V212Z" />
-              <path className="gc-reloj-turno__alidada-surco" d="M160 46V196" />
-              <rect x="150" y="76" width="20" height="7" rx="2" /><rect x="150" y="124" width="20" height="7" rx="2" />
+              {[0, 180].map(giro => (
+                <g key={giro} transform={`rotate(${giro} 160 160)`}>
+                  <path d={BRAZO} />
+                  <path className="gc-reloj-turno__alidada-surco" d={`M${160 + DESFASE} 150V32`} />
+                  <g className="gc-reloj-turno__pinula" transform={`translate(${160 + DESFASE} 104)`}>
+                    <path d={PINULA} />
+                    <circle cx="0" cy="0" r="1.8" />
+                  </g>
+                </g>
+              ))}
             </g>
           </g>
           <g className="gc-reloj-turno__eje" aria-hidden="true"><circle cx="160" cy="160" r="15" /><circle cx="160" cy="160" r="9" /><circle cx="160" cy="160" r="3.5" /></g>
+          <g className="gc-reloj-turno__medallon" aria-hidden="true">
+            <circle cx="160" cy="254" r="33" />
+            <circle cx="160" cy="254" r="28" />
+            <text x="160" y="251" textAnchor="middle" dominantBaseline="central">{accion?.etiqueta || (finalizado ? "Fin" : "Turno")}</text>
+            {accion?.subetiqueta && <text className="gc-reloj-turno__medallon-sub" x="160" y="265" textAnchor="middle">{accion.subetiqueta}</text>}
+          </g>
         </svg>
       </Esfera>
       <div className="gc-reloj-turno__hora"><strong>{estado.hora}</strong><span>Hora de Chile</span></div>
