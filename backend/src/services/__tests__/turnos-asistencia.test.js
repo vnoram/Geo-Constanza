@@ -101,9 +101,25 @@ test('pauta 4x4 con reemplazar borra el rango completo de 6 meses', async () => 
   prisma.turno.deleteMany = jest.fn().mockResolvedValue({ count: 0 });
   prisma.turno.findMany.mockResolvedValue([]);
   await turnos.crearPauta4x4({ usuario_id: 'u', instalacion_id: 'i', fecha_inicio: '2026-09-27', hora_inicio: '19:00', hora_fin: '07:00', reemplazar: true }, 'admin');
-  const { fecha } = prisma.turno.deleteMany.mock.calls[0][0].where;
+  const { OR } = prisma.turno.deleteMany.mock.calls[0][0].where;
+  const { fecha } = OR[0];
   expect(fecha.gte.toISOString().slice(0, 10)).toBe('2026-09-27');
   expect(fecha.lte.toISOString().slice(0, 10)).toBe('2027-03-29'); // 184 días desde el inicio
+});
+
+test('pauta 4x4 con reemplazar también borra lo programado de hoy en adelante de la pauta anterior', async () => {
+  prisma.turno.deleteMany = jest.fn().mockResolvedValue({ count: 0 });
+  prisma.turno.findMany.mockResolvedValue([]);
+  // Pauta nueva que parte en el futuro lejano: los turnos programados de la pauta vieja (de hoy en adelante) igual se borran.
+  await turnos.crearPauta4x4({ usuario_id: 'u', instalacion_id: 'i', fecha_inicio: '2099-01-05', hora_inicio: '19:00', hora_fin: '07:00', reemplazar: true }, 'admin');
+  const { where } = prisma.turno.deleteMany.mock.calls[0][0];
+  expect(where.usuario_id).toBe('u');
+  expect(where.OR).toHaveLength(2);
+  expect(where.OR[1].estado).toBe('programado');
+  expect(where.OR[1].fecha.gte).toBeInstanceOf(Date);
+  expect(where.OR[1].fecha.lte).toBeUndefined(); // sin tope superior: es la pauta anterior completa
+  expect(where.OR[1].instalacion_id).toBeUndefined(); // en cualquier instalación
+  expect(where.asistencias).toEqual({ none: {} }); // un turno con marcaje es historial: no se borra
 });
 
 test('pauta 4x4 con reemplazar: borrado y creación van en la misma transacción', async () => {

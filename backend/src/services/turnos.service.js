@@ -257,8 +257,7 @@ const crearPauta4x4 = async (data, creadoPor) => {
     )));
   }
 
-  // Si reemplazar=true, eliminar todos los turnos existentes (no cancelados)
-  // del usuario en el rango completo de la pauta antes de crear los nuevos.
+  // Si reemplazar=true, eliminar la pauta anterior del usuario (ver abajo) antes de crear los nuevos.
   let borrarAnteriores = null;
   if (reemplazar) {
     const fechaFinPauta = new Date(Date.UTC(
@@ -269,11 +268,19 @@ const crearPauta4x4 = async (data, creadoPor) => {
     ));
     // El borrado va en la misma transacción que la creación (más abajo):
     // si la inserción falla, los turnos anteriores no se pierden.
+    // La pauta nueva reemplaza a la anterior completa: además del rango de la pauta nueva se borran
+    // todos los turnos programados que el guardia tenga de hoy en adelante (en cualquier instalación),
+    // para que no queden turnos sueltos de la pauta vieja mezclados con la nueva.
+    const hoy = aFechaDB(ahoraChile().fecha);
     borrarAnteriores = prisma.turno.deleteMany({
       where: {
         usuario_id,
-        fecha: { gte: inicio, lte: fechaFinPauta },
-        estado: { not: 'cancelado' },
+        // Un turno con marcaje registrado es historial de asistencia: no se borra.
+        asistencias: { none: {} },
+        OR: [
+          { fecha: { gte: inicio, lte: fechaFinPauta }, estado: { not: 'cancelado' } },
+          { fecha: { gte: hoy }, estado: ESTADO_TURNO.PROGRAMADO },
+        ],
       },
     });
   }
@@ -281,7 +288,22 @@ const crearPauta4x4 = async (data, creadoPor) => {
   const turnosACrear = [];
   const omitidos = [];
 
+  // Con reemplazo, los días que conservan un turno con marcaje no se vuelven a programar (evita dos turnos el mismo día).
+  const diasConMarcaje = new Set();
+  if (reemplazar) {
+    const conMarcaje = await prisma.turno.findMany({
+      where: { usuario_id, fecha: { gte: inicio, lte: new Date(Date.UTC(inicio.getUTCFullYear(), inicio.getUTCMonth(), inicio.getUTCDate() + DIAS_PAUTA - 1, 23, 59, 59)) },
+        estado: { not: 'cancelado' }, asistencias: { some: {} } },
+      select: { fecha: true },
+    });
+    for (const t of conMarcaje || []) diasConMarcaje.add(t.fecha.toISOString().split('T')[0]);
+  }
+
   for (const fecha of fechasTrabajo) {
+    if (diasConMarcaje.has(fecha.toISOString().split('T')[0])) {
+      omitidos.push({ fecha: fecha.toISOString().split('T')[0], motivo: 'Ya tiene un turno con marcaje registrado ese día' });
+      continue;
+    }
     if (!reemplazar) {
       const conflicto = await buscarConflicto({ usuario_id, fecha, hora_inicio, hora_fin });
 

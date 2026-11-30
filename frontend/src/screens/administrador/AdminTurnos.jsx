@@ -244,7 +244,7 @@ function ModalPauta4x4({ onClose, onSuccess, guardias, instalaciones }) {
               }}>
                 <div style={{ fontWeight: 700, color: T.yellow, marginBottom: 4 }}>Se reemplazará la pauta actual</div>
                 <div style={{ fontSize: 12, color: T.textSec, lineHeight: 1.5 }}>
-                  Los turnos programados de {guardiaSel?.nombre || "este guardia"} entre el {form.fecha_inicio} y el {sumarDias(form.fecha_inicio, 183)} se eliminarán y se crearán 92 turnos nuevos.
+                  Se eliminará la pauta anterior de {guardiaSel?.nombre || "este guardia"} (todos sus turnos programados de hoy en adelante, en cualquier instalación) y se crearán 92 turnos nuevos entre el {form.fecha_inicio} y el {sumarDias(form.fecha_inicio, 183)}.
                 </div>
               </div>
             )}
