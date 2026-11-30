@@ -3,6 +3,9 @@ import { Esqueleto } from "../../components/ui/Esqueleto";
 import "./PautaVisual.css";
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
+
+// El título ya dice "no fue efectivo": se quita la frase repetida del detalle.
+const sinRepetir = (txt) => String(txt).replace(/\s*El marcaje no fue efectivo\.\s*/i, " ").trim();
 import { FONT, T } from "../../theme/theme";
 import { Btn } from "../../components/ui/Btn";
 import { Badge } from "../../components/ui/Badge";
@@ -244,7 +247,7 @@ export function PautaTurno({ user }) {
         toast.success("Entrada registrada. Ubicación verificada.");
       }
     } catch (err) {
-      toast.error("El marcaje no fue efectivo", { description: err.message, duration: 9000 });
+      toast.error("El marcaje no fue efectivo", { description: sinRepetir(err.message), duration: 9000 });
     } finally {
       setLoadingMarcaje(false);
     }
@@ -308,7 +311,7 @@ export function PautaTurno({ user }) {
       cacheWrite(CACHE_KEYS.pautaMarcajeHoy, m);
       toast.success("Salida registrada.");
     } catch (err) {
-      toast.error("El marcaje no fue efectivo", { description: err.message, duration: 9000 });
+      toast.error("El marcaje no fue efectivo", { description: sinRepetir(err.message), duration: 9000 });
     } finally {
       setLoadingMarcaje(false);
     }
