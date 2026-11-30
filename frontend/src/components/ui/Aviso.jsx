@@ -6,8 +6,9 @@ import { FONT, T } from "../../theme/theme";
 export function Notificaciones() {
   return (
     <Toaster
-      position="bottom-center"
-      offset={16}
+      position="top-center"
+      offset={64}
+      closeButton
       toastOptions={{
         duration: 5000,
         style: {

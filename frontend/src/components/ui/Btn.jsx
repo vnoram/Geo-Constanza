@@ -1,5 +1,6 @@
 import { T, FONT } from "../../theme/theme";
 import { Icon } from "./Icon";
+import { RadarCarga } from "./RadarCarga";
 
 // Estándar (docs/ESTANDAR_UI.md): los rellenos (primary / aprobar / rechazar) van suaves en reposo y se
 // rellenan del color al pasar el mouse (ver index.css). primary = acción principal (naranja)
@@ -8,6 +9,7 @@ export function Btn({
   children,
   onClick,
   loading,
+  textoCarga = "Procesando…",
   variant = "primary",
   disabled,
   full,
@@ -39,12 +41,12 @@ export function Btn({
         cursor: disabled ? "not-allowed" : "pointer",
         fontFamily: FONT.ui,
         transition: "background 0.15s, border-color 0.15s",
-        opacity: loading ? 0.7 : 1,
+        opacity: loading ? 0.9 : 1,
         ...estilo,
       }}
     >
       {!loading && icon && <Icon name={icon} size={16} />}
-      {loading ? "Procesando…" : children}
+      {loading ? <><RadarCarga size={18} />{textoCarga}</> : children}
     </button>
   );
 }

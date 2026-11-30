@@ -539,36 +539,11 @@ export function PautaTurno({ user }) {
                   Precisión de tu ubicación: ±{precisionGps} m
                 </div>
               )}
-              {loadingMarcaje && (
-                <div style={{ fontSize: 12, color: T.textSec, marginBottom: 10 }}>
-                  {lecturaVivo === null
-                    ? "Obteniendo tu ubicación…"
-                    : `Afinando ubicación… ±${lecturaVivo} m`}
-                </div>
-              )}
-
-              {!yaEntro ? (
-                <Btn onClick={marcarEntrada} loading={loadingMarcaje} full>
-                  Marcar Entrada
-                </Btn>
-              ) : (
-                /* Botón naranja para salida — usa button nativo porque Btn no admite color custom */
-                <button
-                  className="touch-target gc-btn-principal"
-                  onClick={marcarSalida}
-                  disabled={loadingMarcaje}
-                  style={{
-                    width: "100%", padding: "14px 32px",
-                    background: loadingMarcaje ? T.textMut : T.alert,
-                    color: T.ink, border: "none", borderRadius: T.radius,
-                    fontSize: 14, fontWeight: 700, cursor: loadingMarcaje ? "not-allowed" : "pointer",
-                    fontFamily: FONT.ui, letterSpacing: 0.5, transition: "all 0.2s",
-                    opacity: loadingMarcaje ? 0.7 : 1,
-                  }}
-                >
-                  {loadingMarcaje ? "Procesando..." : "Marcar Salida"}
-                </button>
-              )}
+              <Btn onClick={yaEntro ? marcarSalida : marcarEntrada} loading={loadingMarcaje} full
+                textoCarga={lecturaVivo === null ? "Buscando tu ubicación…" : `Afinando ubicación · ±${lecturaVivo} m`}
+                style={{ minHeight: 48, fontSize: 14, fontWeight: 700 }}>
+                {yaEntro ? "Marcar Salida" : "Marcar Entrada"}
+              </Btn>
             </div>
           )}
 
