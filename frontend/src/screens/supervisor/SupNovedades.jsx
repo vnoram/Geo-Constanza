@@ -460,7 +460,7 @@ export function SupNovedades({ user }) {
         })}
       </div>
 
-      {vista === "resueltas" || vista === "rondas" ? (
+      {vista === "resueltas" ? (
         <BusquedaNovedades key={vista} items={visibles} onAbrir={setDetalle}>
         <NovedadesPorDia items={visibles} semanal={vista === "resueltas" || vista === "rondas"} vacio={vista === "pendientes" ? "No hay novedades pendientes. Todo al día." : "No hay novedades en las últimas 12 h."} render={(n, { compacta }) => (
           compacta
