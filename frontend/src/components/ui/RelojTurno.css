@@ -6,7 +6,7 @@ button.gc-reloj-turno__esfera:disabled { cursor: progress; }
 .gc-reloj-turno__marcable:not(:disabled):hover .gc-reloj-turno__medallon circle:first-child { stroke: #5FD0A0; fill: rgba(62,154,114,.3); }
 .gc-reloj-turno__svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .gc-reloj-turno__svg :is(path.gc-reloj-turno__programado, path.gc-reloj-turno__seguimiento, path.gc-reloj-turno__exceso) { fill: none; }
-.gc-reloj-turno__medallon text { fill: var(--gc-text); font: 600 13px var(--font-ui, sans-serif); }
+.gc-reloj-turno__medallon text { fill: var(--gc-text); font: 600 12.5px var(--font-ui, sans-serif); }
 .gc-reloj-turno__medallon .gc-reloj-turno__medallon-sub { font: 9.5px var(--font-ui, sans-serif); fill: var(--gc-text-2); }
 .gc-reloj-turno__aguja-larga, .gc-reloj-turno__aguja-fina { transform-origin: 160px 160px; }
 .gc-reloj-turno[data-cargando] .gc-reloj-turno__aguja-larga { animation: gc-aguja-giro 1.8s linear infinite; }
@@ -15,7 +15,7 @@ button.gc-reloj-turno__esfera:disabled { cursor: progress; }
 .gc-reloj-turno__nota { text-align: center; margin-top: 8px; color: var(--gc-text-2); font-size: 13px; }
 .gc-reloj-turno__programado { stroke: var(--gc-reloj-programado); stroke-opacity: .95; stroke-width: 6; }
 .gc-reloj-turno__seguimiento { stroke-width: 6; }
-.gc-reloj-turno__seguimiento--atraso { stroke: #F0A35E; stroke-opacity: .85; }
+.gc-reloj-turno__seguimiento--atraso { stroke: #E5252A; }
 .gc-reloj-turno__seguimiento--puntual { stroke: var(--gc-ok); }
 .gc-reloj-turno__exceso { stroke: var(--gc-alert); stroke-width: 6; }
 .gc-reloj-turno__extremos line { stroke: var(--gc-text-2); stroke-width: 1; }
@@ -31,27 +31,33 @@ button.gc-reloj-turno__esfera:disabled { cursor: progress; }
 .gc-reloj-turno__leyenda i { width: 8px; height: 8px; border-radius: 50%; }
 .gc-reloj-turno__clave--programado { background: var(--gc-reloj-programado); }
 .gc-reloj-turno__clave--puntual { background: var(--gc-ok); }
-.gc-reloj-turno__clave--atraso { background: #F0A35E; }
+.gc-reloj-turno__clave--atraso { background: #E5252A; }
 .gc-reloj-turno__clave--exceso { background: var(--gc-alert); }
 .gc-reloj-turno__sin-horario { color: var(--gc-text-2); font-size: 13px; }
-.gc-reloj-turno__graduacion line { stroke: #a8b7ae; stroke-width: 1; }
-.gc-reloj-turno__escala text { fill: var(--gc-text-2); font: 400 6.5px var(--font-mono); opacity: .75; }
+.gc-reloj-turno__graduacion line { stroke: #2C2F22; stroke-width: 1; }
+.gc-reloj-turno__escala text { fill: #262A1D; font: 500 6.5px var(--font-mono); opacity: .85; }
 .gc-reloj-turno__minutero line { stroke: #F3EFE6; stroke-width: 1.8; stroke-linecap: round; }
 .gc-reloj-turno__minutero circle { fill: #F3EFE6; }
-.gc-reloj-turno__alidada .gc-reloj-turno__alidada-surco { fill: none; stroke: #7c8f85; stroke-width: 1.5; }
-.gc-reloj-turno__eje circle:nth-child(1) { fill: #4a6458; stroke: #a8b7ae; stroke-width: 1.5; }
-.gc-reloj-turno__eje circle:nth-child(2) { fill: #3c5248; stroke: #d8d2c0; stroke-width: 1; }
-.gc-reloj-turno__eje circle:nth-child(3) { fill: #d8d2c0; }
-.gc-reloj-turno__medallon circle { fill: #2a3f36; stroke: #a8b7ae; stroke-width: 1; transition: stroke .2s, fill .2s; }
+.gc-reloj-turno__alidada .gc-reloj-turno__alidada-surco { fill: none; stroke: #6C6D52; stroke-width: 1.5; }
+.gc-reloj-turno__eje circle:nth-child(1) { fill: #8A8768; stroke: #2C2F22; stroke-width: 1.5; }
+.gc-reloj-turno__eje circle:nth-child(2) { fill: #4F5240; stroke: #D6CDA6; stroke-width: 1; }
+.gc-reloj-turno__eje circle:nth-child(3) { fill: #D4CCA6; }
+.gc-reloj-turno__medallon circle { fill: #22302A; stroke: #D6CDA6; stroke-width: 1; transition: stroke .2s, fill .2s; }
 .gc-reloj-turno__medallon circle:first-child { fill: rgba(62,154,114,.22); stroke: var(--gc-ok); stroke-width: 2; }
 .gc-reloj-turno__hora { display: flex; justify-content: center; align-items: baseline; gap: 10px; margin-top: 8px; }
 .gc-reloj-turno__hora strong { font: 500 30px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; }
 .gc-reloj-turno__hora span { color: var(--gc-text-2); font-size: 13px; }
-.gc-reloj-turno__trono circle { fill: none; stroke: #5b7568; stroke-width: 5; }
-.gc-reloj-turno__trono path { fill: url(#gc-astro-metal); stroke: #5b7568; stroke-width: 1; stroke-linejoin: round; }
+.gc-reloj-turno__trono circle { fill: none; stroke: #8F896A; stroke-width: 5; }
+.gc-reloj-turno__trono path { fill: url(#gc-astro-metal); stroke: #4F5240; stroke-width: 1; stroke-linejoin: round; }
 .gc-reloj-turno__limbo-aro { fill: none; stroke: url(#gc-astro-metal); stroke-width: 28; }
-.gc-reloj-turno__limbo-filo { fill: none; stroke: #8da597; stroke-width: 1.2; }
-.gc-reloj-turno__calado rect, .gc-reloj-turno__contrapeso { fill: url(#gc-astro-metal); stroke: #5b7568; stroke-width: 1; }
-.gc-reloj-turno__alidada > g > path:first-child { fill: #d8d2c0; stroke: #f3efe6; stroke-width: 1; stroke-linejoin: round; }
-.gc-reloj-turno__pinula path { fill: #a8b7ae; stroke: #f3efe6; stroke-width: .8; }
-.gc-reloj-turno__pinula circle { fill: #1C2E28; }
+.gc-reloj-turno__limbo-filo { fill: none; stroke: #D4CCA6; stroke-width: 1.2; }
+.gc-reloj-turno__calado rect, .gc-reloj-turno__contrapeso { fill: url(#gc-astro-metal); stroke: #4F5240; stroke-width: 1; }
+.gc-reloj-turno__alidada > g > path:first-child { fill: #D6CDA6; stroke: #2C2F22; stroke-width: 1; stroke-linejoin: round; }
+.gc-reloj-turno__pinula path { fill: #A9A47F; stroke: #2C2F22; stroke-width: .8; }
+.gc-reloj-turno__pinula circle { fill: #20241A; }
+.gc-reloj-turno__marca path { stroke: #0E1714; stroke-width: 1; stroke-linejoin: round; }
+.gc-reloj-turno__marca--atraso path { fill: #E5252A; }
+.gc-reloj-turno__marca--puntual path { fill: var(--gc-ok); }
+.gc-reloj-turno__marca--salida path { fill: #F3EFE6; }
+.gc-reloj-turno__clave--salida { background: #F3EFE6; }
+.gc-reloj-turno__contrapeso-filo { fill: none; stroke: #D4CCA6; stroke-width: 1; opacity: .5; }

@@ -60,6 +60,8 @@ export function RelojTurno({ turno, finalizado = false, accion = null, marcaje =
   const seguimiento = marcado ? entradaP : Math.min(estado.progreso, 1);
   const atrasado = marcado ? (marcaje.minutos_retraso > 0 || marcaje.estado === "tardio") : estado.progreso > 0 && !finalizado;
   const anguloMin = (1080 + 720 * seguimiento) / 4;
+  const salidaP = progresoHora(intervalo, marcaje?.hora_salida);
+  const marca = (p) => (1080 + 720 * Math.min(p, 1)) / 4;
   const anguloLarga = (1080 + 720 * Math.min(avance, 1.5)) / 4;
   const R = 148; // pista de avance, por fuera del cuerpo
   const resumen = `Hora de Chile ${estado.hora}. Turno de ${turno.hora_inicio} a ${turno.hora_fin}${intervalo.finMin >= 1440 ? " del día siguiente" : ""}. ${estado.etiqueta}${estado.valor ? `: ${estado.valor}` : ""}.`;
@@ -68,8 +70,9 @@ export function RelojTurno({ turno, finalizado = false, accion = null, marcaje =
       <Esfera accion={accion}>
         <svg className="gc-reloj-turno__svg" viewBox="-44 -26 408 342" role="img" aria-label={resumen}>
           <defs>
+            <clipPath id="gc-astro-cuerpo"><circle cx="160" cy="160" r="139" /></clipPath>
             <linearGradient id="gc-astro-metal" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#6b8478" /><stop offset=".45" stopColor="#3f574c" /><stop offset="1" stopColor="#2f443b" />
+              <stop offset="0" stopColor="#B9B08A" /><stop offset=".45" stopColor="#8F896A" /><stop offset="1" stopColor="#686A52" />
             </linearGradient>
           </defs>
           <g className="gc-reloj-turno__trono" aria-hidden="true">
@@ -85,7 +88,8 @@ export function RelojTurno({ turno, finalizado = false, accion = null, marcaje =
           <g className="gc-reloj-turno__calado" aria-hidden="true">
             <rect x="152" y="48" width="16" height="224" />
             <rect x="48" y="152" width="224" height="16" />
-            <circle className="gc-reloj-turno__contrapeso" cx="160" cy="254" r="42" />
+            <path className="gc-reloj-turno__contrapeso" clipPath="url(#gc-astro-cuerpo)" d="M80 272A80 80 0 0 1 240 272V310H80Z" />
+            <path className="gc-reloj-turno__contrapeso-filo" clipPath="url(#gc-astro-cuerpo)" d="M90 290V272A70 70 0 0 1 230 272V290" />
           </g>
           <g className="gc-reloj-turno__graduacion" aria-hidden="true">
             {GRADUACIONES.map(i => {
@@ -101,6 +105,8 @@ export function RelojTurno({ turno, finalizado = false, accion = null, marcaje =
           <path className="gc-reloj-turno__programado" d={arcoAstrolabio(0, 1, R)} />
           {seguimiento > 0 && <path className={`gc-reloj-turno__seguimiento gc-reloj-turno__seguimiento--${atrasado ? "atraso" : "puntual"}`} d={arcoAstrolabio(0, seguimiento, R)} />}
           {estado.excedido && <path className="gc-reloj-turno__exceso" d={arcoAstrolabio(1, 1 + estado.progresoExceso, R)} />}
+          {marcado && <g className={`gc-reloj-turno__marca gc-reloj-turno__marca--${atrasado ? "atraso" : "puntual"}`} transform={`rotate(${marca(entradaP)} 160 160)`} aria-hidden="true"><path d="M160 8L153 -4H167Z" /></g>}
+          {salidaP !== null && <g className="gc-reloj-turno__marca gc-reloj-turno__marca--salida" transform={`rotate(${marca(salidaP)} 160 160)`} aria-hidden="true"><path d="M160 8L153 -4H167Z" /></g>}
           <g className="gc-reloj-turno__extremos">
             <line x1="-4" y1="160" x2="12" y2="160" /><line x1="308" y1="160" x2="324" y2="160" />
             <text x="-8" y="160" textAnchor="end" dominantBaseline="central">{turno.hora_inicio}</text>
@@ -128,7 +134,7 @@ export function RelojTurno({ turno, finalizado = false, accion = null, marcaje =
           <g className="gc-reloj-turno__medallon" aria-hidden="true">
             <circle cx="160" cy="254" r="33" />
             <circle cx="160" cy="254" r="28" />
-            <text x="160" y="251" textAnchor="middle" dominantBaseline="central">{accion?.etiqueta || (finalizado ? "Fin" : "Turno")}</text>
+            <text x="160" y={accion?.subetiqueta ? 251 : 254} textAnchor="middle" dominantBaseline="central">{accion?.etiqueta || (finalizado ? "Fin" : "Turno")}</text>
             {accion?.subetiqueta && <text className="gc-reloj-turno__medallon-sub" x="160" y="265" textAnchor="middle">{accion.subetiqueta}</text>}
           </g>
         </svg>
@@ -141,6 +147,7 @@ export function RelojTurno({ turno, finalizado = false, accion = null, marcaje =
       <div className="gc-reloj-turno__leyenda" aria-hidden="true">
         <span><i className="gc-reloj-turno__clave--programado" />Horario</span>
         {(marcado || seguimiento > 0) && <span><i className={atrasado ? "gc-reloj-turno__clave--atraso" : "gc-reloj-turno__clave--puntual"} />{atrasado ? "Atraso" : "Entrada a tiempo"}</span>}
+        {salidaP !== null && <span><i className="gc-reloj-turno__clave--salida" />Salida</span>}
         {estado.excedido && <span><i className="gc-reloj-turno__clave--exceso" />Excedido</span>}
       </div>
     </div>

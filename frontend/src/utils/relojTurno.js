@@ -70,7 +70,8 @@ export function estadoRelojTurno(intervalo, ahora, finalizado = false) {
     : (actualMin < inicioMin ? actualMin + 1440 : actualMin);
   const excesoMin = excedido ? Math.min((instante - fin) / MINUTO, 1439) : 0;
   const progreso = Math.max(0, Math.min(1, (instante - inicio) / (fin - inicio)));
-  const progresoExceso = excedido ? Math.min((instante - fin) / (fin - inicio), 0.999) : 0;
+  // El servidor cierra el turno solo 2 h después del término; el exceso nunca pasa de ahí.
+  const progresoExceso = excedido ? Math.min(Math.min(instante - fin, 120 * MINUTO) / (fin - inicio), 0.999) : 0;
   return { hora, fase, etiqueta, valor, avanceMin, excesoMin, excedido, progreso, progresoExceso };
 }
 

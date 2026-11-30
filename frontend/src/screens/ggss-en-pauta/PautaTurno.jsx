@@ -387,7 +387,7 @@ export function PautaTurno({ user }) {
                 </div>
               </div>
               <RelojTurno turno={turno} finalizado={yaSalio} marcaje={marcaje} accion={yaSalio ? null : {
-                etiqueta: "Marcar", subetiqueta: yaEntro ? "salida" : "entrada",
+                etiqueta: yaEntro ? "Salida" : "Entrada",
                 onClick: yaEntro ? marcarSalida : marcarEntrada, cargando: loadingMarcaje,
                 aria: yaEntro ? "Marcar salida" : "Marcar entrada",
                 nota: loadingMarcaje ? (lecturaVivo === null ? "Buscando tu ubicación…" : `Afinando ubicación · ±${lecturaVivo} m`)
