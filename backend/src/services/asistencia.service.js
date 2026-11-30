@@ -175,6 +175,8 @@ const registrarEntrada = async (data, user, esFallbackOverride = null) => {
         turno.instalacion.radio_geofence_m,
         precision_m,
       );
+      // Margen de error sobre el máximo: el marcaje no es efectivo, sin pasar a revisión del supervisor.
+      if (gps.resultado === 'imprecisa') throw Object.assign(new Error(gps.mensaje), { statusCode: 400 });
       if (!gps.permitido) {
         // Con la política de dispositivos activa existe la revisión del supervisor: el marcaje fuera de
         // rango queda registrado como pendiente de autorización (flujo del informe). Sin ella se rechaza.
@@ -305,7 +307,14 @@ const exigirReporteTurno = async (turnoId, db = prisma) => {
 };
 
 const registrarSalida = async (data, user) => {
-  const { asistencia_id, metodo } = data;
+  const { asistencia_id, metodo, precision_m } = data;
+
+  if (Number(precision_m) > geovalidacion.PRECISION_MAX_UTIL_M) {
+    throw Object.assign(new Error(
+      `Tu ubicación es demasiado imprecisa (error de ±${Math.round(Number(precision_m))} m; máximo ${geovalidacion.PRECISION_MAX_UTIL_M} m). `
+      + 'El marcaje no fue efectivo. Márcalo desde un celular con GPS, en la instalación.',
+    ), { statusCode: 400 });
+  }
 
   const asistencia = await prisma.asistencia.findUniqueOrThrow({ where: { id: asistencia_id }, include: { turno: true } });
 

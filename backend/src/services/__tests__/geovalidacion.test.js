@@ -49,7 +49,7 @@ describe('clasificarMarcaje', () => {
   });
 
   test('dentro del radio pero con precisión peor que el radio queda por revisar', () => {
-    const r = clasificar(0.0005, 100, 400);
+    const r = clasificar(0.0005, 100, 200);
     expect(r.resultado).toBe('por_revisar');
     expect(r.permitido).toBe(true);
   });
@@ -71,11 +71,16 @@ describe('clasificarMarcaje', () => {
     expect(clasificar(0.002, 100).permitido).toBe(false);
   });
 
-  test('un error mayor al máximo útil deja el marcaje sin ubicación, aceptado y señalado', () => {
-    const r = clasificar(0.05, 100, PRECISION_MAX_UTIL_M + 1);
-    expect(r.resultado).toBe('sin_ubicacion');
-    expect(r.permitido).toBe(true);
+  test('un margen de error mayor a 300 m deja el marcaje sin efecto (se rechaza)', () => {
+    expect(PRECISION_MAX_UTIL_M).toBe(300);
+    const r = clasificar(0.0005, 100, PRECISION_MAX_UTIL_M + 1);
+    expect(r.resultado).toBe('imprecisa');
+    expect(r.permitido).toBe(false);
     expect(r.mensaje).toMatch(/celular/i);
+  });
+
+  test('un margen de error de exactamente 300 m todavía se evalúa normalmente', () => {
+    expect(clasificar(0.0005, 100, 300).resultado).not.toBe('imprecisa');
   });
 
   test('sin coordenadas el marcaje queda sin ubicación, no verificado', () => {
