@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { arcoReloj, estadoRelojTurno, intervaloRelojTurno, puntoReloj } from "./relojTurno.js";
+import { arcoAstrolabio, puntoAstrolabio, arcoReloj, estadoRelojTurno, intervaloRelojTurno, puntoReloj } from "./relojTurno.js";
+
+import { geocercaDelMarcaje } from "./geocercaMarcaje.js";
 
 const turno = (fecha = "2026-11-30", hora_inicio = "19:00", hora_fin = "07:00") => ({ fecha, hora_inicio, hora_fin });
 const noche = intervaloRelojTurno(turno());
@@ -79,4 +81,42 @@ test("geometría: 00 arriba, 06 derecha, 12 abajo, 18 izquierda", () => {
   assert.equal(arcoReloj(1140, 1140), "");
   assert.match(arcoReloj(1140, 1860), / 0 0 1 /);
   assert.match(arcoReloj(420, 450), / 0 0 1 /);
+});
+
+test("astrolabio: inicio izquierda, mitad arriba y fin derecha, sin saltos", () => {
+  for (const [p, x, y] of [[0, 29, 160], [0.5, 160, 29], [1, 291, 160]]) {
+    const punto = puntoAstrolabio(p);
+    assert.ok(Math.abs(punto.x - x) < 1e-8);
+    assert.ok(Math.abs(punto.y - y) < 1e-8);
+  }
+  const mitad = estadoRelojTurno(noche, new Date("2026-12-01T04:00:00Z"));
+  assert.equal(mitad.progreso, 0.5);
+  assert.equal(mitad.progresoExceso, 0);
+  const exceso = estadoRelojTurno(noche, new Date(noche.fin + 30 * 60000));
+  assert.equal(exceso.progreso, 1);
+  const punto = puntoAstrolabio(exceso.progreso + exceso.progresoExceso);
+  assert.ok(punto.x < 291 && punto.x > 160 && punto.y > 160);
+  assert.equal(arcoAstrolabio(0, 0), "");
+  assert.match(arcoAstrolabio(0, 1), / 0 0 1 /);
+});
+
+test("el progreso no retrocede cuando Chile repite una hora", () => {
+  const intervalo = intervaloRelojTurno(turno("2026-04-04"));
+  const antes = estadoRelojTurno(intervalo, new Date("2026-04-05T02:30:00Z"));
+  const despues = estadoRelojTurno(intervalo, new Date("2026-04-05T03:30:00Z"));
+  assert.equal(antes.hora, despues.hora);
+  assert.ok(despues.progreso > antes.progreso);
+});
+
+test("la geocerca solo dice En zona cuando lo verifica el servidor", () => {
+  assert.equal(geocercaDelMarcaje(null).estado, "Sin verificar");
+  assert.equal(geocercaDelMarcaje({ verificacion: "verificado" }).estado, "Sin verificar");
+  const m = { hora_entrada: "19:00" };
+  assert.equal(geocercaDelMarcaje({ ...m, verificacion: "verificado" }).estado, "En zona");
+  assert.equal(geocercaDelMarcaje({ ...m, verificacion: "tablet" }).estado, "Equipo fijo");
+  assert.equal(geocercaDelMarcaje({ ...m, verificacion: "por_revisar" }).estado, "Por revisar");
+  assert.equal(geocercaDelMarcaje({ ...m, verificacion: "sin_ubicacion" }).detalle, "Sin ubicación");
+  assert.equal(geocercaDelMarcaje({ ...m, verificacion: "por_revisar", revision: "aprobado" }).estado, "Autorizado");
+  assert.equal(geocercaDelMarcaje({ ...m, verificacion: "verificado", revision: "rechazado" }).estado, "No validada");
+  assert.equal(geocercaDelMarcaje(m).estado, "Sin información");
 });

@@ -10,10 +10,11 @@ const sinRepetir = (txt) => String(txt).replace(/\s*El marcaje no fue efectivo\.
 import { FONT, T } from "../../theme/theme";
 import { Btn } from "../../components/ui/Btn";
 import { Badge } from "../../components/ui/Badge";
-import { KPI } from "../../components/ui/KPI";
+import { Icon } from "../../components/ui/Icon";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { IconoFranja } from "../../components/ui/IconoFranja";
 import { franjaDeHora } from "../../utils/novedades";
+import { geocercaDelMarcaje } from "../../utils/geocercaMarcaje";
 import { useAuth } from "../../context/authCtx";
 import { API_URL as API_BASE } from "../../config/api";
 import { cacheRead, cacheWrite, CACHE_KEYS } from "../../utils/cache";
@@ -321,10 +322,10 @@ export function PautaTurno({ user }) {
   // ── Derivados de estado ────────────────────────────────────────
   const yaEntro = !!marcaje?.hora_entrada;
   const yaSalio = !!marcaje?.hora_salida;
-  const pulseColor = yaSalio ? T.accent : yaEntro ? T.yellow : T.accent;
+  const geocerca = geocercaDelMarcaje(marcaje);
 
   return (
-    <Aparecer className="guard-screen pauta-visual">
+    <Aparecer className="guard-screen pauta-visual pauta-turno__astrolabio">
       <SectionHeader title="Mi Turno Actual" sub="Información de tu turno en curso" />
 
       {cierresAuto.length > 0 && (
@@ -363,80 +364,40 @@ export function PautaTurno({ user }) {
       {/* Turno encontrado */}
       {turno && (
         <>
-          {/* Card de turno */}
-          <div className="pauta-turno__resumen" style={{
-            background: T.bgCard,
-            border: `1px solid ${T.accent}33`, borderRadius: T.radius, padding: 20, marginBottom: 16,
-          }}>
+          <section className="pauta-turno__resumen" aria-label="Resumen del turno">
             <div className="pauta-turno__esfera">
-            <div className="pauta-turno__datos">
-            <div className="guard-card-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "start" }}>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 11, color: T.accent, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.2 }}>
-                  EN TURNO
+              <div className="pauta-turno__datos">
+                <Badge color={yaEntro ? "accent" : "focus"}>
+                  {yaSalio ? "Turno completado" : yaEntro ? "En turno" : turno.estado}
+                </Badge>
+                <h3 className="pauta-turno__instalacion">{turno.instalacion?.nombre || "Instalación asignada"}</h3>
+                <div className="pauta-turno__franja" style={{ color: franjaDeHora(turno.hora_inicio) === "dia" ? T.neonDay : T.neonNight }}>
+                  <IconoFranja hora={turno.hora_inicio} size={18} />
+                  {franjaDeHora(turno.hora_inicio) === "dia" ? "Diurno" : "Nocturno"}
                 </div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: T.text, marginTop: 4 }}>
-                  {turno.instalacion?.nombre || "Instalación asignada"}
-                </div>
-                <div style={{ fontSize: 13, color: T.textSec, marginTop: 4 }}>
+                <div className="pauta-turno__horario">
                   {turno.hora_inicio} — {turno.hora_fin}
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 5, marginLeft: 10, fontSize: 12, fontWeight: 700, color: franjaDeHora(turno.hora_inicio) === "dia" ? T.neonDay : T.neonNight }}>
-                    <IconoFranja hora={turno.hora_inicio} size={16} />
-                    {franjaDeHora(turno.hora_inicio) === "dia" ? "Diurno" : "Nocturno"}
-                  </span>
+                  {turno.hora_fin < turno.hora_inicio && <span> (+1 día)</span>}
+                </div>
+                <div className="pauta-turno__geocerca">
+                  <Icon name="map-pin" size={22} />
+                  <div><div>Geocerca <strong style={{ color: T[geocerca.color] }}>{geocerca.estado}</strong></div>
+                    <span>{geocerca.detalle}</span>
+                  </div>
                 </div>
               </div>
-              {/* Indicador de estado pulsante */}
-              {!yaSalio && (
-                <div style={{
-                  width: 10, height: 10, borderRadius: "50%",
-                  background: pulseColor, boxShadow: `0 0 12px ${pulseColor}`,
-                  marginTop: 4, animation: "pulse 2s infinite",
-                }} />
-              )}
+              <RelojTurno turno={turno} finalizado={yaSalio} />
             </div>
-
-            <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
-              <Badge>{turno.estado}</Badge>
-              {!yaEntro && <Badge color="accent">GPS Listo</Badge>}
-              {yaEntro && !yaSalio && <Badge color="yellow">En Turno</Badge>}
-              {yaSalio && <Badge color="accent">Turno Completado</Badge>}
-            </div>
-            </div>
-            <RelojTurno turno={turno} finalizado={yaSalio} />
-            </div>
-          </div>
-
-          {/* KPIs entrada / salida */}
-          <div className="guard-kpi-grid" style={{ display: "grid", gap: 10, marginBottom: 16 }}>
-            <KPI
-              label="Entrada"
-              value={marcaje?.hora_entrada || "—"}
-              sub={yaEntro ? "Registrada" : "Pendiente"}
-            />
-            <KPI
-              label={yaSalio ? "Salida" : "Estado"}
-              value={
-                yaSalio
-                  ? marcaje.hora_salida
-                  : yaEntro
-                    ? (marcaje.estado === "tardio" ? "Tardío" : "Normal")
-                    : "—"
-              }
-              accent={
-                marcaje?.revision === "rechazado" ? T.red
-                  : yaSalio ? T.accent : marcaje?.estado === "tardio" ? T.yellow : T.accent
-              }
-              sub={
-                yaSalio
-                  ? "Registrada"
-                  : [
-                      marcaje?.minutos_retraso > 0 ? `${marcaje.minutos_retraso} min retraso` : "",
-                      marcaje?.revision ? `marcaje ${marcaje.revision}` : "",
-                    ].filter(Boolean).join(" · ")
-              }
-            />
-          </div>
+            <footer className="pauta-turno__registros">
+              <div><span>Entrada</span><strong>{marcaje?.hora_entrada || "Pendiente"}</strong></div>
+              <div><span>Salida</span><strong>{marcaje?.hora_salida || "Sin registrar"}</strong></div>
+              {yaEntro && <div className="pauta-turno__detalle-marcaje" style={{ color: marcaje?.revision === "rechazado" ? T.red : T.textSec }}>
+                Marcaje: {marcaje.estado === "tardio" ? "Tardío" : "Normal"}
+                {marcaje.minutos_retraso > 0 ? ` · ${marcaje.minutos_retraso} min retraso` : ""}
+                {marcaje.revision ? ` · ${marcaje.revision}` : ""}
+              </div>}
+            </footer>
+          </section>
 
           {/* Banners de estado */}
           {yaEntro && !yaSalio && (

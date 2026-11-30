@@ -69,7 +69,9 @@ export function estadoRelojTurno(intervalo, ahora, finalizado = false) {
   const avanceMin = instante <= inicio ? inicioMin : terminado ? finMin
     : (actualMin < inicioMin ? actualMin + 1440 : actualMin);
   const excesoMin = excedido ? Math.min((instante - fin) / MINUTO, 1439) : 0;
-  return { hora, fase, etiqueta, valor, avanceMin, excesoMin, excedido };
+  const progreso = Math.max(0, Math.min(1, (instante - inicio) / (fin - inicio)));
+  const progresoExceso = excedido ? Math.min((instante - fin) / (fin - inicio), 0.999) : 0;
+  return { hora, fase, etiqueta, valor, avanceMin, excesoMin, excedido, progreso, progresoExceso };
 }
 
 export function puntoReloj(minuto, radio) {
@@ -81,4 +83,14 @@ export function arcoReloj(desde, hasta, radio = 116) {
   if (hasta <= desde) return "";
   const a = puntoReloj(desde, radio), b = puntoReloj(hasta, radio);
   return `M${a.x} ${a.y} A${radio} ${radio} 0 ${hasta - desde > 720 ? 1 : 0} 1 ${b.x} ${b.y}`;
+}
+
+/** Inicio a la izquierda, mitad arriba y fin a la derecha, siempre horario.
+ * La mitad inferior se reserva para el exceso, sin reiniciar el indicador. */
+export function puntoAstrolabio(progreso, radio = 131) {
+  return puntoReloj(1080 + 720 * progreso, radio);
+}
+
+export function arcoAstrolabio(desde, hasta, radio = 131) {
+  return arcoReloj(1080 + 720 * desde, 1080 + 720 * hasta, radio);
 }
