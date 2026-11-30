@@ -343,10 +343,8 @@ export function AdminUsuarios() {
               <Icon name="search" size={15} color={T.textMut} />
               <input type="search" value={busqueda} onChange={(ev) => setBusqueda(ev.target.value)} placeholder="Buscar por nombre, correo o RUT…" aria-label="Buscar por nombre, correo o RUT" />
             </label>
-            <div style={{ flex: "0 0 210px" }}>
-              <Selector bloque etiqueta="Filtrar por rol o estado" value={filtro} onChange={setFiltro}
-                opciones={FILTROS.map((f) => ({ valor: f.id, etiqueta: `${f.etiqueta} · ${f.n}` }))} />
-            </div>
+            <Selector icono="sliders-vertical" resaltado={filtro !== "todos"} etiqueta="Filtrar por rol o estado" value={filtro} onChange={setFiltro}
+              opciones={FILTROS.map((f) => ({ valor: f.id, etiqueta: `${f.etiqueta} · ${f.n}` }))} />
           </div>
         </>
       )}
