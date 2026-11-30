@@ -9,7 +9,8 @@ const FECHA = new Intl.DateTimeFormat("es-CL", { weekday: "short", day: "numeric
 const sinTildes = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const fechaCorta = (iso) => FECHA.format(new Date(iso)).replace(/\./g, "").replace(",", "");
 
-const FILTROS_VACIOS = { categoria: "", instalacion: "", urgencia: "", guardia: "" };
+const FILTROS_VACIOS = { categoria: "", instalacion: "", urgencia: "", guardia: "", resolvio: "" };
+const TODOS_LOS_FILTROS = ["categoria", "instalacion", "urgencia", "guardia"];
 const CATEGORIAS = { incidencias: "Incidencias resueltas", rutina: "Rondas y registros" };
 
 function Resaltado({ texto, consulta }) {
@@ -25,14 +26,15 @@ function Resaltado({ texto, consulta }) {
  * Buscador + filtros + tabla de resultados.
  * Sin búsqueda ni filtros muestra `children` (el carrusel semanal); con ellos, una tabla de todas las fechas.
  */
-export function BusquedaNovedades({ items, onAbrir, children }) {
+export function BusquedaNovedades({ items, onAbrir, children, filtrosActivos = TODOS_LOS_FILTROS, mostrarGuardia = true }) {
+  const usa = (f) => filtrosActivos.includes(f);
   const [q, setQ] = useState("");
   const [filtros, setFiltros] = useState(FILTROS_VACIOS);
   const [panel, setPanel] = useState(false);
 
   const opciones = useMemo(() => {
     const unicos = (fn) => [...new Set(items.map(fn).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
-    return { instalaciones: unicos(n => n.instalacion?.nombre), guardias: unicos(n => n.usuario?.nombre) };
+    return { instalaciones: unicos(n => n.instalacion?.nombre), guardias: unicos(n => n.usuario?.nombre), resolutores: unicos(n => n.responsable?.nombre) };
   }, [items]);
 
   const activos = Object.values(filtros).filter(Boolean).length;
@@ -47,6 +49,7 @@ export function BusquedaNovedades({ items, onAbrir, children }) {
       if (filtros.instalacion && n.instalacion?.nombre !== filtros.instalacion) return false;
       if (filtros.urgencia && (n.urgencia ?? "verde") !== filtros.urgencia) return false;
       if (filtros.guardia && n.usuario?.nombre !== filtros.guardia) return false;
+      if (filtros.resolvio && n.responsable?.nombre !== filtros.resolvio) return false;
       if (!nq) return true;
       return sinTildes([n.descripcion, n.comentario_cierre, n.tipo, n.usuario?.nombre, n.instalacion?.nombre].join(" ")).includes(nq);
     }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
@@ -59,6 +62,7 @@ export function BusquedaNovedades({ items, onAbrir, children }) {
     filtros.instalacion && ["instalacion", filtros.instalacion],
     filtros.urgencia && ["urgencia", `Urgencia ${filtros.urgencia}`],
     filtros.guardia && ["guardia", filtros.guardia],
+    filtros.resolvio && ["resolvio", `Resolvió ${filtros.resolvio}`],
   ].filter(Boolean);
 
   return (
@@ -76,26 +80,31 @@ export function BusquedaNovedades({ items, onAbrir, children }) {
 
       {panel && (
         <div className="gc-busq__panel">
-          <label>Tipo de registro
+          {usa("categoria") && <label>Tipo de registro
             <select value={filtros.categoria} onChange={poner("categoria")}>
               <option value="">Todo</option><option value="incidencias">Incidencias resueltas</option><option value="rutina">Rondas y registros</option>
             </select>
-          </label>
-          <label>Instalación
+          </label>}
+          {usa("instalacion") && <label>Instalación
             <select value={filtros.instalacion} onChange={poner("instalacion")}>
               <option value="">Todas</option>{opciones.instalaciones.map(x => <option key={x}>{x}</option>)}
             </select>
-          </label>
-          <label>Urgencia
+          </label>}
+          {usa("urgencia") && <label>Urgencia
             <select value={filtros.urgencia} onChange={poner("urgencia")}>
               <option value="">Todas</option><option value="rojo">Rojo</option><option value="amarillo">Amarillo</option><option value="verde">Verde</option>
             </select>
-          </label>
-          <label>Guardia
+          </label>}
+          {usa("guardia") && <label>Guardia
             <select value={filtros.guardia} onChange={poner("guardia")}>
               <option value="">Todos</option>{opciones.guardias.map(x => <option key={x}>{x}</option>)}
             </select>
-          </label>
+          </label>}
+          {usa("resolvio") && <label>Resuelta por
+            <select value={filtros.resolvio} onChange={poner("resolvio")}>
+              <option value="">Todos</option>{opciones.resolutores.map(x => <option key={x}>{x}</option>)}
+            </select>
+          </label>}
         </div>
       )}
 
@@ -112,9 +121,9 @@ export function BusquedaNovedades({ items, onAbrir, children }) {
       {!buscando ? children : resultados.length === 0 ? (
         <div className="gc-busq__vacio">No se encontraron novedades con esos criterios.</div>
       ) : (
-        <div className="gc-busq__tabla" role="table" aria-label="Resultados de búsqueda">
+        <div className={`gc-busq__tabla${mostrarGuardia ? "" : " gc-busq__tabla--sin-guardia"}`} role="table" aria-label="Resultados de búsqueda">
           <div className="gc-busq__fila gc-busq__fila--cab" role="row">
-            <span>Fecha</span><span>Hora</span><span>Tipo</span><span>Instalación</span><span>Guardia</span><span>Descripción</span><span>Urgencia</span>
+            <span>Fecha</span><span>Hora</span><span>Tipo</span><span>Instalación</span>{mostrarGuardia && <span>Guardia</span>}<span>Descripción</span><span>Urgencia</span>
           </div>
           {resultados.map(n => {
             const urg = n.urgencia ?? "verde";
@@ -125,7 +134,7 @@ export function BusquedaNovedades({ items, onAbrir, children }) {
                 <span data-etq="Hora" className="gc-busq__mono">{horaNovedad(n.created_at)}</span>
                 <span className="gc-busq__tipo"><Resaltado texto={n.tipo} consulta={q} />{esAutomatica(n) && <small className="gc-busq__auto">auto</small>}</span>
                 <span><Resaltado texto={n.instalacion?.nombre ?? "—"} consulta={q} /></span>
-                <span><Resaltado texto={n.usuario?.nombre ?? "—"} consulta={q} /></span>
+                {mostrarGuardia && <span><Resaltado texto={n.usuario?.nombre ?? "—"} consulta={q} /></span>}
                 <span className="gc-busq__desc"><Resaltado texto={n.descripcion} consulta={q} /></span>
                 <span><span className="gc-busq__urg">{rutina ? "rutina" : urg}</span></span>
               </button>

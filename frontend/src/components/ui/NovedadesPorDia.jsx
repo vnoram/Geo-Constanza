@@ -25,14 +25,15 @@ function etiqueta(clave) {
 
 // Carrusel semanal: una semana (lun–dom) a la vez; se puede navegar libremente hacia atrás hasta la semana actual, haya o no registros.
 // render(item, { compacta: true }) dibuja cada novedad dentro de la columna de su día.
-export function NovedadesPorDia({ items, render, campoFecha = "created_at", semanal = true, vacio = "No hay novedades." }) {
-  if (!semanal) return <ListaPlana items={items} render={render} campoFecha={campoFecha} vacio={vacio} />;
+export function NovedadesPorDia({ items, render, campoFecha = "created_at", semanal = true, vacio = "No hay novedades.", ordenar = null }) {
+  if (!semanal) return <ListaPlana items={items} render={render} campoFecha={campoFecha} vacio={vacio} ordenar={ordenar} />;
   return <CarruselSemanal items={items} render={render} campoFecha={campoFecha} />;
 }
 
 // Lista simple (sin calendario) para vistas de "recientes": de la más nueva a la más antigua, con separador Día/Noche.
-function ListaPlana({ items, render, campoFecha, vacio }) {
-  const lista = [...items].sort((a, b) => new Date(b[campoFecha]) - new Date(a[campoFecha]));
+function ListaPlana({ items, render, campoFecha, vacio, ordenar }) {
+  // Con `ordenar` (p. ej. por urgencia) la lista no se agrupa en Día/Noche: el orden manda.
+  const lista = [...items].sort(ordenar ?? ((a, b) => new Date(b[campoFecha]) - new Date(a[campoFecha])));
   if (lista.length === 0) {
     return <div style={{ textAlign: "center", color: T.textMut, fontSize: 13, padding: 28, background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radius }}>{vacio}</div>;
   }
@@ -40,7 +41,7 @@ function ListaPlana({ items, render, campoFecha, vacio }) {
     <div className="nov-list">
       {lista.map((item, i) => {
         const franja = franjaDe(item[campoFecha]);
-        const inicioGrupo = i === 0 || franjaDe(lista[i - 1][campoFecha]) !== franja;
+        const inicioGrupo = !ordenar && (i === 0 || franjaDe(lista[i - 1][campoFecha]) !== franja);
         const esDia = franja === "dia";
         return (
           <Fragment key={item.id ?? i}>

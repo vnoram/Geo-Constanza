@@ -20,7 +20,8 @@ import { CARTO_TILE_URL, CARTO_TILE_OPTIONS } from "../../config/maps";
 import { PanelInstalacion } from "../../components/ui/FichaInstalacion";
 import { iconoInstalacion, iniciarAnillos, COLORES_ANILLO } from "../../utils/anilloNovedades";
 import { esRutina } from "../../utils/novedades";
-import { DetalleNovedadModal, ResolverModal } from "../supervisor/SupNovedades";
+import { DetalleNovedadModal, ResolverModal, TarjetaNovedadCompacta } from "../supervisor/SupNovedades";
+import { BusquedaNovedades } from "../../components/ui/BusquedaNovedades";
 import { NovedadesPorDia } from "../../components/ui/NovedadesPorDia";
 import { NovedadMini } from "../../components/ui/NovedadMini";
 
@@ -418,10 +419,13 @@ function IncidentesPanel({ token, novedadId, onNovedadAbierta }) {
     criticas:  incidencias.filter((n) => n.urgencia === "rojo" && n.estado !== "resuelta" && n.estado !== "escalada"), // las escaladas van en su propia pestaña
     resueltas: incidencias.filter((n) => n.estado === "resuelta"),
   };
+  const ORDEN_URGENCIA = { rojo: 0, amarillo: 1, verde: 2 };
+  // Lo más urgente primero y, a igual urgencia, lo que lleva más tiempo abierto
+  const porUrgencia = (a, b) => (ORDEN_URGENCIA[a.urgencia] ?? 3) - (ORDEN_URGENCIA[b.urgencia] ?? 3) || new Date(a.created_at) - new Date(b.created_at);
   const TABS = [
     { id: "escaladas", label: "Escaladas" },
     { id: "criticas",  label: "Críticas" },
-    { id: "resueltas", label: "Resueltas" },
+    { id: "resueltas", label: "Historial" },
   ];
   const visibles = grupos[vista];
 
@@ -459,9 +463,19 @@ function IncidentesPanel({ token, novedadId, onNovedadAbierta }) {
         <Esqueleto filas={3} alto={64} />
       )}
 
-      <NovedadesPorDia items={visibles} render={(n) => (
-        <NovedadMini key={n.id} n={n} instalacion={n.instalacion?.nombre} onClick={() => setDetalle(n)} />
-      )} />
+      {vista === "resueltas" ? (
+        // Historial: carrusel semanal y, al buscar o filtrar, tabla de todas las fechas
+        <BusquedaNovedades key={vista} items={visibles} onAbrir={setDetalle} filtrosActivos={["instalacion", "urgencia", "guardia", "resolvio"]}>
+          <NovedadesPorDia items={visibles} render={(n) => (
+            <NovedadMini key={n.id} n={n} instalacion={n.instalacion?.nombre} onClick={() => setDetalle(n)} />
+          )} />
+        </BusquedaNovedades>
+      ) : (
+        // Escaladas y críticas: lo abierto, todo junto y por urgencia (sin calendario)
+        <NovedadesPorDia items={visibles} semanal={false} ordenar={porUrgencia}
+          vacio={vista === "escaladas" ? "No hay novedades escaladas. Todo al día." : "No hay incidentes críticos abiertos."}
+          render={(n) => <TarjetaNovedadCompacta key={n.id} n={n} onClick={() => setDetalle(n)} />} />
+      )}
 
       <AnimatePresence>{detalle && (
         <DetalleNovedadModal

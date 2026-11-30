@@ -12,7 +12,9 @@ import { FONT, T } from "../../theme/theme";
 import { Badge } from "../../components/ui/Badge";
 import { Btn } from "../../components/ui/Btn";
 import { SectionHeader } from "../../components/ui/SectionHeader";
-import { esRutina, horaNovedad } from "../../utils/novedades";
+import { esRutina, esAutomatica, horaNovedad } from "../../utils/novedades";
+import { BusquedaNovedades } from "../../components/ui/BusquedaNovedades";
+import { DetalleNovedadModal } from "../supervisor/SupNovedades";
 import { NovedadesPorDia } from "../../components/ui/NovedadesPorDia";
 import { NovedadMini } from "../../components/ui/NovedadMini";
 import { IconoFranja } from "../../components/ui/IconoFranja";
@@ -271,13 +273,15 @@ export function PautaNovedades({ user }) {
   const [novedades, setNovedades] = useState([]);
   const [loading, setLoading]     = useState(true);
   const [showModal, setShowModal] = useState(false);
-  const [vista, setVista]         = useState("recientes"); // "recientes" | "pendientes" | "resueltas" | "rondas"
+  const [detalle, setDetalle] = useState(null);
+  const [vista, setVista]         = useState("recientes"); // "recientes" | "pendientes" | "libro"
   const socketRef                = useRef(null);
 
   const cargarNovedades = async () => {
     try {
       const res = await api.get("/novedades");
-      setNovedades(res.data ?? []);
+      // Lo que genera el sistema (sin marcar, marcajes) le llega al guardia como alerta, no como novedad.
+      setNovedades((res.data ?? []).filter((n) => !esAutomatica(n)));
     } catch {
       // Mantener lista actual si hay error de red
     } finally {
@@ -313,9 +317,8 @@ export function PautaNovedades({ user }) {
   const pendientes  = incidencias.filter(n => n.estado !== "resuelta");
   const resueltas   = incidencias.filter(n => n.estado === "resuelta");
   const recientes   = incidencias.filter(n => new Date(n.created_at).getTime() >= hace12h);
-  const visibles    = vista === "resueltas" ? resueltas
+  const visibles    = vista === "libro" ? [...resueltas, ...rondas]
                     : vista === "recientes" ? recientes
-                    : vista === "rondas"    ? rondas
                     : pendientes;
 
   return (
@@ -334,8 +337,7 @@ export function PautaNovedades({ user }) {
         {[
           { id: "recientes",  label: "Recientes",  count: recientes.length },
           { id: "pendientes", label: "Pendientes", count: pendientes.length },
-          { id: "resueltas",  label: "Resueltas",  count: resueltas.length },
-          { id: "rondas",     label: "Libro de rondas", count: rondas.length },
+          { id: "libro",      label: "Mis reportes", count: resueltas.length + rondas.length },
         ].map(t => {
           const activo = vista === t.id;
           return (
@@ -359,7 +361,58 @@ export function PautaNovedades({ user }) {
         })}
       </div>
 
-      <NovedadesPorDia items={visibles} semanal={vista !== "recientes"} vacio="No hay novedades en las últimas 12 h." render={(n, { compacta }) => {
+      {vista === "libro" ? (
+        <BusquedaNovedades key={vista} items={visibles} onAbrir={setDetalle} filtrosActivos={["categoria", "urgencia"]} mostrarGuardia={false}>
+        <NovedadesPorDia items={visibles} semanal vacio="No hay novedades en las últimas 12 h." render={(n, { compacta }) => {
+          const urgencia = n.urgencia ?? "verde";
+          const colors   = URGENCIA_COLOR[urgencia] ?? URGENCIA_COLOR.verde;
+          if (compacta) return <Aparecer key={n.id} grupo="PautaNovedades:compactas" className="g8-novedad-compacta"><NovedadMini n={n} /></Aparecer>;
+          return (
+            <Aparecer grupo="PautaNovedades.jsx:15382" className="guard-card nov-card nov-card--sinfoto" key={n.id} style={{
+              background: T.bgCard, border: `1px solid ${T.border}`,
+              borderLeft: `3px solid ${colors.border}`,
+              borderRadius: 8, padding: 14,
+            }}>
+              <div className="nov-card__body">
+              <div className="guard-card-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                  <span style={{
+                    fontFamily: FONT.mono, fontWeight: 800, fontSize: 16, color: T.text, whiteSpace: "nowrap",
+                    background: T.bgInput, border: `1px solid ${T.border}`, borderRadius: T.radius, padding: "3px 8px",
+                  }}>{horaNovedad(n.created_at)}</span>
+                  <span style={{ fontWeight: 700, fontSize: 14, color: T.text }}>{n.tipo}</span>
+                  <IconoFranja fecha={n.created_at} />
+                </span>
+                <Badge color={colors.badge}>{urgencia}</Badge>
+              </div>
+              <div style={{ fontSize: 12, color: T.textMut, marginBottom: 6 }}>
+                {formatFechaHora(n.created_at)} · {n.descripcion}
+              </div>
+              {n.estado === "resuelta" && n.fecha_atencion && (
+                <div style={{ fontSize: 12, color: T.textMut, marginBottom: 6 }}>
+                  Resuelta el {formatFechaHora(n.fecha_atencion)}
+                  {n.comentario_cierre ? ` · ${n.comentario_cierre}` : ""}
+                </div>
+              )}
+              </div>
+              <div className="nov-card__pie">
+                <div className="nov-card__estado" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                  {!esRutina(n) && (
+                    <Badge color={n.estado === "abierta" ? "yellow" : n.estado === "escalada" ? "red" : "accent"}>
+                      {n.estado}
+                    </Badge>
+                  )}
+                  {n.gps_dentro_rango === false && (
+                    <Badge color="yellow">GPS fuera de rango</Badge>
+                  )}
+                </div>
+              </div>
+            </Aparecer>
+          );
+        }} />
+        </BusquedaNovedades>
+      ) : (
+      <NovedadesPorDia items={visibles} semanal={false} vacio={vista === "pendientes" ? "No tienes novedades pendientes." : "No hay novedades en las últimas 12 h."} render={(n, { compacta }) => {
         const urgencia = n.urgencia ?? "verde";
         const colors   = URGENCIA_COLOR[urgencia] ?? URGENCIA_COLOR.verde;
         if (compacta) return <Aparecer key={n.id} grupo="PautaNovedades:compactas" className="g8-novedad-compacta"><NovedadMini n={n} /></Aparecer>;
@@ -406,6 +459,11 @@ export function PautaNovedades({ user }) {
           </Aparecer>
         );
       }} />
+      )}
+
+      <AnimatePresence>{detalle && (
+        <DetalleNovedadModal novedad={novedades.find((x) => x.id === detalle.id) ?? detalle} onClose={() => setDetalle(null)} />
+      )}</AnimatePresence>
 
       <AnimatePresence>{showModal && (
         <ReportarModal

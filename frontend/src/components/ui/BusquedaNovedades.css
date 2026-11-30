@@ -37,3 +37,10 @@
 .gc-busq__fila--rutina { opacity: .75; --c: #2C4038; }
 .gc-busq__fila--rutina .gc-busq__tipo { color: var(--gc-text-2, #A8B7AE); font-weight: 600; }
 .gc-busq__fila--rutina .gc-busq__urg { color: #7C8F85; background: transparent; }
+.gc-busq__tabla--sin-guardia .gc-busq__fila { grid-template-columns: 92px 60px 1.3fr 1.3fr 2.6fr 84px; }
+@media (max-width: 800px) {
+  .gc-busq__tabla--sin-guardia .gc-busq__fila { grid-template-columns: auto auto 1fr auto; }
+  .gc-busq__tabla--sin-guardia .gc-busq__fila > :nth-child(5) { grid-column: 1 / -1; }
+  .gc-busq__tabla--sin-guardia .gc-busq__fila > :nth-child(4) { grid-column: 1 / -1; }
+  .gc-busq__tabla--sin-guardia .gc-busq__fila > :nth-child(6) { grid-column: 4; grid-row: 1; }
+}
