@@ -2,8 +2,7 @@ import { Fragment, useState } from "react";
 import { T } from "../../theme/theme";
 import { Icon } from "./Icon";
 import { ahoraChile, sumarDias } from "../../utils/fechaChile";
-import { franjaDe } from "../../utils/novedades";
-import { TablaNovedades } from "./BusquedaNovedades";
+import { esAutomatica, esRutina, franjaDe, horaNovedad } from "../../utils/novedades";
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
@@ -64,6 +63,22 @@ function ListaPlana({ items, render, campoFecha, vacio, ordenar }) {
   );
 }
 
+const COLOR_URG = { rojo: "#E5252A", amarillo: "#F0A35E", verde: "#3E9A72" };
+
+// Fila compacta para la vista semanal: hora y tipo arriba, instalación (y guardia) abajo.
+function FilaMini({ n, tabla }) {
+  const rutina = esRutina(n);
+  const c = rutina ? "#2C4038" : COLOR_URG[n.urgencia ?? "verde"] ?? COLOR_URG.verde;
+  return (
+    <button type="button" className="nov-mini" onClick={() => tabla.onAbrir(n)} title="Ver detalle"
+      style={{ "--c": c, opacity: rutina ? 0.78 : 1 }}>
+      <span className="nov-mini__hora">{horaNovedad(n.created_at)}</span>
+      <span className="nov-mini__tipo" style={{ color: rutina ? T.textSec : c }}>{n.tipo}{esAutomatica(n) && <small>auto</small>}</span>
+      <span className="nov-mini__sub">{n.instalacion?.nombre ?? "—"}{tabla.mostrarGuardia !== false && n.usuario?.nombre ? ` · ${n.usuario.nombre}` : ""}</span>
+    </button>
+  );
+}
+
 function CarruselSemanal({ items, render, campoFecha, tabla }) {
   const semanaActual = lunesDe(ahoraChile().fecha);
   const [clave, setClave] = useState(semanaActual);
@@ -102,11 +117,6 @@ function CarruselSemanal({ items, render, campoFecha, tabla }) {
         </div>
         {flecha(clave >= semanaActual, () => setClave(sumarDias(clave, 7)), "der", "Semana siguiente")}
       </div>
-      {tabla ? (
-        lista.length === 0
-          ? <div style={{ padding: "28px 12px", textAlign: "center", color: T.textMut, border: `1px solid ${T.border}`, borderRadius: T.radius, background: T.bgCard }}>Sin novedades esta semana.</div>
-          : <TablaNovedades filas={lista} agrupada onAbrir={tabla.onAbrir} mostrarGuardia={tabla.mostrarGuardia ?? true} />
-      ) : (
         <div className="nov-semana">
             {Array.from({ length: 7 }, (_, i) => sumarDias(clave, i)).map((dia) => {
               // Dentro de cada día se lee como línea de tiempo: de la madrugada a la noche
@@ -151,7 +161,7 @@ function CarruselSemanal({ items, render, campoFecha, tabla }) {
                                 <span aria-hidden="true" style={{ flex: 1, height: 1, background: T.border }} />
                               </div>
                             )}
-                            {render(item, { compacta: true })}
+                            {tabla ? <FilaMini n={item} tabla={tabla} /> : render(item, { compacta: true })}
                           </Fragment>
                         );
                       })}
@@ -161,7 +171,6 @@ function CarruselSemanal({ items, render, campoFecha, tabla }) {
               );
             })}
         </div>
-      )}
     </div>
   );
 }

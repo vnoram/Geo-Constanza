@@ -1678,3 +1678,11 @@ button.gc-cifra:focus-visible { outline: 2px solid var(--gc-focus, #3E9A72); out
 @keyframes gc-radar-giro { to { transform: rotate(360deg); } }
 @keyframes gc-radar-onda { 0% { transform: scale(0.15); opacity: 0.9; } 100% { transform: scale(1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .gc-radar::before, .gc-radar__onda { animation-duration: 4s; } }
+
+/* Vista semanal en filas pequeñas (hora, tipo, instalación) */
+.nov-mini { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 1px; width: 100%; padding: 6px 8px; text-align: left; font: inherit; color: var(--gc-text, #F3EFE6); background: rgba(255,255,255,.03); border: 0; border-left: 3px solid var(--c, #2C4038); border-radius: 6px; cursor: pointer; }
+.nov-mini:hover, .nov-mini:focus-visible { background: rgba(122,78,191,.14); outline: 0; }
+.nov-mini__hora { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--gc-text-2, #A8B7AE); align-self: center; }
+.nov-mini__tipo { font-size: 12.5px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nov-mini__tipo small { margin-left: 5px; padding: 0 5px; border-radius: 4px; font-size: 9px; font-weight: 600; color: #D2C6EE; background: rgba(122,78,191,.22); }
+.nov-mini__sub { grid-column: 1 / -1; font-size: 11px; color: var(--gc-text-2, #A8B7AE); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
