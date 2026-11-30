@@ -42,7 +42,7 @@ beforeEach(() => {
   prisma.turno.findMany.mockResolvedValue([]);
   prisma.usuario.findUnique.mockResolvedValue({ instalacion_asignada_id: null });
   prisma.usuario.update.mockResolvedValue({});
-  prisma.instalacion.findUnique.mockResolvedValue({ estado: 'activa', tipo_recinto: 'Industrial' });
+  prisma.instalacion.findUnique.mockResolvedValue({ estado: 'activo', tipo_recinto: 'Industrial' });
   prisma.asistencia.findMany.mockResolvedValue([]);
   prisma.solicitud.findFirst.mockResolvedValue(null);
   prisma.solicitud.findMany.mockResolvedValue([]);
@@ -440,13 +440,13 @@ test('turnos por reasignar: el supervisor solo ve sus instalaciones', async () =
 const PAUTA = { usuario_id: 'u', instalacion_id: 'i', fecha_inicio: '2026-09-27', hora_inicio: '19:00', hora_fin: '07:00' };
 
 test('la pauta no se puede generar en el centro operativo (es de la central de monitoreo)', async () => {
-  prisma.instalacion.findUnique.mockResolvedValue({ estado: 'activa', tipo_recinto: 'Centro operativo' });
+  prisma.instalacion.findUnique.mockResolvedValue({ estado: 'activo', tipo_recinto: 'Centro operativo' });
   await expect(turnos.crearPauta4x4(PAUTA, 'admin')).rejects.toMatchObject({ statusCode: 400, message: expect.stringMatching(/centro operativo/i) });
   expect(prisma.turno.create).not.toHaveBeenCalled();
 });
 
 test('la pauta no se puede generar en una instalación inactiva', async () => {
-  prisma.instalacion.findUnique.mockResolvedValue({ estado: 'inactiva', tipo_recinto: 'Corporativo' });
+  prisma.instalacion.findUnique.mockResolvedValue({ estado: 'inactivo', tipo_recinto: 'Corporativo' });
   await expect(turnos.crearPauta4x4(PAUTA, 'admin')).rejects.toMatchObject({ statusCode: 400, message: expect.stringMatching(/inactiva/i) });
 });
 

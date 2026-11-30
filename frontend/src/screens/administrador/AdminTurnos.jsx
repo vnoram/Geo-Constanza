@@ -83,7 +83,7 @@ function ModalPauta4x4({ onClose, onSuccess, guardias, instalaciones }) {
   ];
   const guardiaSel = guardias.find((x) => x.id === form.usuario_id);
   const instalacionHabitual = guardiaSel?.instalacion_asignada_id || "";
-  const asignables = new Set(instalaciones.filter((i) => i.estado === "activa" && !esCentroOperativo(i)).map((i) => i.id));
+  const asignables = new Set(instalaciones.filter((i) => i.estado === "activo" && !esCentroOperativo(i)).map((i) => i.id));
   const elegirGuardia = (g) => {
     setForm((f) => ({
       ...f,
@@ -247,7 +247,7 @@ function ModalPauta4x4({ onClose, onSuccess, guardias, instalaciones }) {
               onChange={set("instalacion_id")}
               placeholder={guardiaSel ? "Seleccionar instalación..." : "Primero elige al guardia"}
               options={instalaciones
-                .filter((i) => i.estado === "activa" && !esCentroOperativo(i))
+                .filter((i) => i.estado === "activo" && !esCentroOperativo(i))
                 .map((i) => ({
                   value: i.id,
                   label: i.id === instalacionHabitual ? `${i.nombre} (habitual)` : i.nombre,
@@ -392,7 +392,7 @@ export function AdminTurnos() {
   const vigentes = turnos.filter((t) => t.estado !== "cancelado");
   const conTurnoInst = new Set(vigentes.map((t) => t.instalacion_id));
   const conTurnoGuardia = new Set(vigentes.map((t) => t.usuario_id));
-  const instOperativas = instalaciones.filter((i) => i.estado === "activa" && !esCentroOperativo(i));
+  const instOperativas = instalaciones.filter((i) => i.estado === "activo" && !esCentroOperativo(i));
   const instSinTurnos = instOperativas.filter((i) => !conTurnoInst.has(i.id)).length;
   const guardiasActivos = guardias.filter((g) => g.estado === "activo");
   const guardiasSinTurno = guardiasActivos.filter((g) => !conTurnoGuardia.has(g.id)).length;

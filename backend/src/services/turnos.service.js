@@ -89,7 +89,7 @@ const exigirInstalacionAsignable = async (instalacion_id) => {
   if (inst.tipo_recinto === 'Centro operativo') {
     throw Object.assign(new Error('El centro operativo es exclusivo del operador central: no se le asignan guardias.'), { statusCode: 400 });
   }
-  if (inst.estado !== 'activa') {
+  if (inst.estado !== 'activo') {
     throw Object.assign(new Error('La instalación está inactiva: actívala antes de programar turnos.'), { statusCode: 400 });
   }
 };
