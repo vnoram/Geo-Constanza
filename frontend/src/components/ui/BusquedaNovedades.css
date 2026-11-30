@@ -34,3 +34,6 @@
   .gc-busq__fila > :nth-child(7) { grid-column: 4; grid-row: 1; }
 }
 .gc-busq__auto { margin-left: 6px; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; color: #D2C6EE; background: rgba(122,78,191,.22); }
+.gc-busq__fila--rutina { opacity: .75; --c: #2C4038; }
+.gc-busq__fila--rutina .gc-busq__tipo { color: var(--gc-text-2, #A8B7AE); font-weight: 600; }
+.gc-busq__fila--rutina .gc-busq__urg { color: #7C8F85; background: transparent; }

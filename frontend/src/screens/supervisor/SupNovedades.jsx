@@ -308,7 +308,7 @@ export function SupNovedades({ user }) {
   const [actionLoading, setActionLoading] = useState({}); // { [id]: true }
   const [alertaCritica, setAlertaCritica] = useState(null);
   const [detalle, setDetalle]         = useState(null); // novedad abierta en la ventana de detalle
-  const [vista, setVista]             = useState("pendientes"); // "recientes" | "pendientes" | "resueltas"
+  const [vista, setVista]             = useState("pendientes"); // "recientes" | "pendientes" | "libro"
   const socketRef = useRef(null);
 
   const cargarNovedades = async () => {
@@ -394,9 +394,8 @@ export function SupNovedades({ user }) {
   const pendientes  = incidencias.filter(n => n.estado !== "resuelta");
   const resueltas   = incidencias.filter(n => n.estado === "resuelta");
   const recientes   = incidencias.filter(n => new Date(n.created_at).getTime() >= hace12h);
-  const visibles    = vista === "resueltas" ? resueltas
+  const visibles    = vista === "libro" ? [...resueltas, ...rondas]
                     : vista === "recientes" ? recientes
-                    : vista === "rondas"    ? rondas
                     : pendientes;
 
   return (
@@ -437,8 +436,7 @@ export function SupNovedades({ user }) {
         {[
           { id: "recientes",  label: "Recientes",  count: recientes.length },
           { id: "pendientes", label: "Pendientes", count: pendientes.length },
-          { id: "resueltas", label: "Resueltas", count: resueltas.length },
-          { id: "rondas",     label: "Libro de rondas", count: rondas.length },
+          { id: "libro",      label: "Libro de novedades", count: resueltas.length + rondas.length },
         ].map(t => {
           const activo = vista === t.id;
           return (
@@ -462,16 +460,16 @@ export function SupNovedades({ user }) {
         })}
       </div>
 
-      {vista === "resueltas" ? (
+      {vista === "libro" ? (
         <BusquedaNovedades key={vista} items={visibles} onAbrir={setDetalle}>
-        <NovedadesPorDia items={visibles} semanal={vista === "resueltas" || vista === "rondas"} vacio={vista === "pendientes" ? "No hay novedades pendientes. Todo al día." : "No hay novedades en las últimas 12 h."} render={(n, { compacta }) => (
+        <NovedadesPorDia items={visibles} semanal={vista === "libro"} vacio={vista === "pendientes" ? "No hay novedades pendientes. Todo al día." : "No hay novedades en las últimas 12 h."} render={(n, { compacta }) => (
           compacta
             ? <NovedadMini key={n.id} n={n} instalacion={n.instalacion?.nombre} onClick={() => setDetalle(n)} />
             : <TarjetaNovedadCompacta key={n.id} n={n} onClick={() => setDetalle(n)} />
         )} />
         </BusquedaNovedades>
       ) : (
-        <NovedadesPorDia items={visibles} semanal={vista === "resueltas" || vista === "rondas"} vacio={vista === "pendientes" ? "No hay novedades pendientes. Todo al día." : "No hay novedades en las últimas 12 h."} render={(n, { compacta }) => (
+        <NovedadesPorDia items={visibles} semanal={false} vacio={vista === "pendientes" ? "No hay novedades pendientes. Todo al día." : "No hay novedades en las últimas 12 h."} render={(n, { compacta }) => (
           compacta
             ? <NovedadMini key={n.id} n={n} instalacion={n.instalacion?.nombre} onClick={() => setDetalle(n)} />
             : <TarjetaNovedadCompacta key={n.id} n={n} onClick={() => setDetalle(n)} />

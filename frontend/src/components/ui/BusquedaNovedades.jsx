@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { T } from "../../theme/theme";
 import { Icon } from "./Icon";
-import { esAutomatica, horaNovedad } from "../../utils/novedades";
+import { esAutomatica, esRutina, horaNovedad } from "../../utils/novedades";
 import "./BusquedaNovedades.css";
 
 const URGENCIA = { rojo: "#E5252A", amarillo: "#F0A35E", verde: "#3E9A72" };
@@ -9,7 +9,8 @@ const FECHA = new Intl.DateTimeFormat("es-CL", { weekday: "short", day: "numeric
 const sinTildes = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const fechaCorta = (iso) => FECHA.format(new Date(iso)).replace(/\./g, "").replace(",", "");
 
-const FILTROS_VACIOS = { instalacion: "", urgencia: "", guardia: "" };
+const FILTROS_VACIOS = { categoria: "", instalacion: "", urgencia: "", guardia: "" };
+const CATEGORIAS = { incidencias: "Incidencias resueltas", rutina: "Rondas y registros" };
 
 function Resaltado({ texto, consulta }) {
   const t = String(texto ?? "");
@@ -41,6 +42,8 @@ export function BusquedaNovedades({ items, onAbrir, children }) {
     if (!buscando) return [];
     const nq = sinTildes(q).trim();
     return items.filter(n => {
+      if (filtros.categoria === "incidencias" && esRutina(n)) return false;
+      if (filtros.categoria === "rutina" && !esRutina(n)) return false;
       if (filtros.instalacion && n.instalacion?.nombre !== filtros.instalacion) return false;
       if (filtros.urgencia && (n.urgencia ?? "verde") !== filtros.urgencia) return false;
       if (filtros.guardia && n.usuario?.nombre !== filtros.guardia) return false;
@@ -52,6 +55,7 @@ export function BusquedaNovedades({ items, onAbrir, children }) {
   const limpiar = () => { setQ(""); setFiltros(FILTROS_VACIOS); };
   const poner = (k) => (e) => setFiltros(f => ({ ...f, [k]: e.target.value }));
   const chips = [
+    filtros.categoria && ["categoria", CATEGORIAS[filtros.categoria]],
     filtros.instalacion && ["instalacion", filtros.instalacion],
     filtros.urgencia && ["urgencia", `Urgencia ${filtros.urgencia}`],
     filtros.guardia && ["guardia", filtros.guardia],
@@ -72,6 +76,11 @@ export function BusquedaNovedades({ items, onAbrir, children }) {
 
       {panel && (
         <div className="gc-busq__panel">
+          <label>Tipo de registro
+            <select value={filtros.categoria} onChange={poner("categoria")}>
+              <option value="">Todo</option><option value="incidencias">Incidencias resueltas</option><option value="rutina">Rondas y registros</option>
+            </select>
+          </label>
           <label>Instalación
             <select value={filtros.instalacion} onChange={poner("instalacion")}>
               <option value="">Todas</option>{opciones.instalaciones.map(x => <option key={x}>{x}</option>)}
@@ -109,15 +118,16 @@ export function BusquedaNovedades({ items, onAbrir, children }) {
           </div>
           {resultados.map(n => {
             const urg = n.urgencia ?? "verde";
+            const rutina = esRutina(n);
             return (
-              <button key={n.id} type="button" role="row" className="gc-busq__fila" style={{ "--c": URGENCIA[urg] ?? URGENCIA.verde }} onClick={() => onAbrir(n)} title="Ver detalle">
+              <button key={n.id} type="button" role="row" className={`gc-busq__fila${rutina ? " gc-busq__fila--rutina" : ""}`} style={{ "--c": URGENCIA[urg] ?? URGENCIA.verde }} onClick={() => onAbrir(n)} title="Ver detalle">
                 <span data-etq="Fecha">{fechaCorta(n.created_at)}</span>
                 <span data-etq="Hora" className="gc-busq__mono">{horaNovedad(n.created_at)}</span>
                 <span className="gc-busq__tipo"><Resaltado texto={n.tipo} consulta={q} />{esAutomatica(n) && <small className="gc-busq__auto">auto</small>}</span>
                 <span><Resaltado texto={n.instalacion?.nombre ?? "—"} consulta={q} /></span>
                 <span><Resaltado texto={n.usuario?.nombre ?? "—"} consulta={q} /></span>
                 <span className="gc-busq__desc"><Resaltado texto={n.descripcion} consulta={q} /></span>
-                <span><span className="gc-busq__urg">{urg}</span></span>
+                <span><span className="gc-busq__urg">{rutina ? "rutina" : urg}</span></span>
               </button>
             );
           })}
