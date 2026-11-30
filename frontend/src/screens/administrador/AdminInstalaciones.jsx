@@ -1,4 +1,5 @@
 import "../../components/ui/Grupo9Visual.css";
+import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
 import { Aparecer } from "../../components/ui/Aparecer";
 import { Esqueleto } from "../../components/ui/Esqueleto";
@@ -328,7 +329,7 @@ function ModalInstalacion({ inicial, onClose, onGuardada }) {
     }
   };
 
-  return (
+  return createPortal(
     <Aparecer salida desplazar={false}
       className="admin-modal-overlay"
       style={{
@@ -700,7 +701,8 @@ function ModalInstalacion({ inicial, onClose, onGuardada }) {
           </Btn>
         </div>
       </div>
-    </Aparecer>
+    </Aparecer>,
+    document.body
   );
 }
 
