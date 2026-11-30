@@ -1,0 +1,11 @@
+.gc-precision { color: var(--gc-text); }
+.gc-precision__cabecera { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; color: var(--gc-text-2); font-size: 13px; }
+.gc-precision__valor { font: 500 clamp(18px, 1.8vw, 22px) var(--font-mono); color: var(--gc-text-2); }
+.gc-precision__valor small { font: 13px var(--font-ui, sans-serif); }
+.gc-precision__valor--vacio { font: 14px var(--font-ui, sans-serif); }
+.gc-precision--buena .gc-precision__valor { color: var(--gc-ok); }
+.gc-precision--media .gc-precision__valor { color: #F0A35E; }
+.gc-precision--mala .gc-precision__valor { color: #E5252A; }
+.gc-precision__barra { position: relative; height: 8px; margin-top: 10px; border-radius: 4px; background: linear-gradient(90deg, var(--gc-ok) 0 30%, #F0A35E 30% 70%, #E5252A 70% 100%); opacity: .9; }
+.gc-precision__barra i { position: absolute; top: -4px; width: 12px; height: 16px; border-radius: 3px; background: #F3EFE6; border: 2px solid var(--gc-bg); box-sizing: border-box; transition: left .25s ease; }
+.gc-precision__escala { display: flex; justify-content: space-between; margin-top: 6px; color: var(--gc-text-3, #7C8F85); font-size: 11px; }

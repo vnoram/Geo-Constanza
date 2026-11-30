@@ -1,6 +1,7 @@
 import { Aparecer } from "../../components/ui/Aparecer";
 import { Esqueleto } from "../../components/ui/Esqueleto";
 import { RelojTurno } from "../../components/ui/RelojTurno";
+import { IndicadorPrecision } from "../../components/ui/IndicadorPrecision";
 import "./PautaVisual.css";
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
@@ -367,20 +368,14 @@ export function PautaTurno({ user }) {
           <section className="pauta-turno__resumen" aria-label="Resumen del turno">
             <div className="pauta-turno__esfera">
               <div className="pauta-turno__datos">
-                <Badge color={yaEntro ? "accent" : "focus"}>
-                  {yaSalio ? "Turno completado" : yaEntro ? "En turno" : turno.estado}
-                </Badge>
+                <span className="pauta-turno__pildora" style={{ color: franjaDeHora(turno.hora_inicio) === "dia" ? T.neonDay : T.neonNight }}>
+                  <IconoFranja hora={turno.hora_inicio} size={16} />
+                  {franjaDeHora(turno.hora_inicio) === "dia" ? "Diurno" : "Nocturno"} · {yaSalio ? "completado" : yaEntro ? "en turno" : "programado"}
+                </span>
                 <h3 className="pauta-turno__instalacion">{turno.instalacion?.nombre || "Instalación asignada"}</h3>
-                <div className="pauta-turno__franja" style={{ color: franjaDeHora(turno.hora_inicio) === "dia" ? T.neonDay : T.neonNight }}>
-                  <IconoFranja hora={turno.hora_inicio} size={18} />
-                  {franjaDeHora(turno.hora_inicio) === "dia" ? "Diurno" : "Nocturno"}
-                </div>
-                <div className="pauta-turno__horario">
-                  {turno.hora_inicio} — {turno.hora_fin}
-                  {turno.hora_fin < turno.hora_inicio && <span> (+1 día)</span>}
-                </div>
+                <IndicadorPrecision metros={loadingMarcaje ? lecturaVivo : precisionGps} radio={turno.instalacion?.radio_geofence_m} buscando={loadingMarcaje} />
                 <div className="pauta-turno__geocerca">
-                  <Icon name="map-pin" size={22} />
+                  <Icon name="map-pin" size={20} />
                   <div><div>Geocerca <strong style={{ color: T[geocerca.color] }}>{geocerca.estado}</strong></div>
                     <span>{geocerca.detalle}</span>
                   </div>
