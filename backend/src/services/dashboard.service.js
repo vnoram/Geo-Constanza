@@ -81,11 +81,11 @@ const getDashboardHoy = async (user) => {
       hora_entrada: asistencia?.hora_entrada || null,
       es_fallback: asistencia?.es_fallback || false,
       verificacion_gps: asistencia?.verificacion_gps || null,
-      ...(habilitada() ? {
-        asistencia_id: asistencia?.id ?? null, dispositivo: asistencia?.dispositivo ?? null,
-        revision_estado: asistencia?.revision_estado ?? null, comentario_revision: asistencia?.comentario_revision ?? null,
-        comentario_guardia: asistencia?.comentario_guardia ?? null,
-      } : {}),
+      // La revisión del supervisor (aprobar/rechazar un marcaje por revisar) no depende de la política de equipos.
+      asistencia_id: asistencia?.id ?? null,
+      revision_estado: asistencia?.revision_estado ?? null, comentario_revision: asistencia?.comentario_revision ?? null,
+      comentario_guardia: asistencia?.comentario_guardia ?? null,
+      ...(habilitada() ? { dispositivo: asistencia?.dispositivo ?? null } : {}),
       distancia_entrada_m: asistencia?.distancia_entrada_m ?? null,
       precision_entrada_m: asistencia?.precision_entrada_m ?? null,
       estado: estadoActual,

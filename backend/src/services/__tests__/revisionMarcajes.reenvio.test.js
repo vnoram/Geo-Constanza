@@ -51,7 +51,9 @@ test('si el marcaje cambió mientras tanto responde 409', async () => {
   await expect(solicitarNuevaRevision('a1', { comentario: 'explicación' }, guardia, {})).rejects.toMatchObject({ statusCode: 409 });
 });
 
-test('responde 404 si la revisión de marcajes está apagada', async () => {
+test('la revisión no depende de la política de equipos (DEVICE_POLICY apagada)', async () => {
   habilitada.mockReturnValue(false);
-  await expect(solicitarNuevaRevision('a1', { comentario: 'explicación' }, guardia, {})).rejects.toMatchObject({ statusCode: 404 });
+  prisma.asistencia.updateMany.mockResolvedValue({ count: 0 });
+  // Antes respondía 404 "no disponible"; ahora llega a la lógica normal (aquí, el 409 por cambio concurrente).
+  await expect(solicitarNuevaRevision('a1', { comentario: 'explicación' }, guardia, {})).rejects.toMatchObject({ statusCode: 409 });
 });
