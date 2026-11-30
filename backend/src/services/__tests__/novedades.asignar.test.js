@@ -26,14 +26,15 @@ beforeEach(() => {
   prisma.novedad.update.mockResolvedValue({ id: 'n1', instalacion_id: 'i1', estado: ESTADO_NOVEDAD.EN_ATENCION });
   getSocketIO.mockReturnValue({ to });
 });
-test.each([ROLES.SUPERVISOR, ROLES.OPERADOR_CENTRAL, ROLES.ADMINISTRADOR])('asignar permite actor %s y emite solo a instalación', async (rol) => {
+test.each([ROLES.SUPERVISOR, ROLES.OPERADOR_CENTRAL, ROLES.ADMINISTRADOR])('asignar permite actor %s y emite a la instalación y avisa el cambio', async (rol) => {
   await asignar('n1', 'r1', { id: 's1', rol });
   expect(prisma.novedad.update).toHaveBeenCalledWith(expect.objectContaining({
     where: { id: 'n1', estado: ESTADO_NOVEDAD.ABIERTA },
     data: { asignada_a: 'r1', estado: ESTADO_NOVEDAD.EN_ATENCION },
   }));
   expect(to).toHaveBeenCalledWith('instalacion:i1');
-  expect(emit).toHaveBeenCalledTimes(1);
+  expect(emit).toHaveBeenCalledTimes(2); // novedad:asignada + novedad:cambio (recarga en vivo)
+  expect(emit).toHaveBeenCalledWith('novedad:cambio', expect.objectContaining({ instalacion_id: 'i1' }));
   expect(enviarNotificacion).toHaveBeenCalledWith('r1', expect.any(String), expect.any(String), { novedad_id: 'n1' });
 });
 test('supervisor ajeno recibe 403', async () => {

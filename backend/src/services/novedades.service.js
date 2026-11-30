@@ -44,6 +44,24 @@ const conFotoFirmada = async (novedad) => ({
 /**
  * Lista novedades con filtros y paginación
  */
+// Instalaciones cuyo libro puede ver un guardia: la asignada y las de sus turnos de las últimas 2 semanas en adelante.
+const instalacionesDelGuardia = async (user) => {
+  const desde = new Date(Date.now() - 14 * 86400000);
+  const [turnos, perfil] = await Promise.all([
+    prisma.turno.findMany({ where: { usuario_id: user.id, estado: { not: ESTADO_TURNO.CANCELADO }, fecha: { gte: desde } }, select: { instalacion_id: true }, distinct: ['instalacion_id'] }),
+    prisma.usuario.findUnique({ where: { id: user.id }, select: { instalacion_asignada_id: true } }),
+  ]);
+  return [...new Set([...turnos.map((t) => t.instalacion_id), perfil?.instalacion_asignada_id].filter(Boolean))];
+};
+
+// Avisa a quienes miran las novedades de la instalación (y a Central) que algo cambió: recargan solos.
+const avisarCambio = (novedad) => {
+  try {
+    const io = getSocketIO();
+    io.to([`instalacion:${novedad.instalacion_id}`, salaCentral(empresaActual())]).emit('novedad:cambio', { id: novedad.id, estado: novedad.estado, instalacion_id: novedad.instalacion_id });
+  } catch (_) { /* sin sockets el cambio igual queda guardado */ }
+};
+
 const listar = async (query, user) => {
   try {
     // Abre las "Guardia sin marcar" que correspondan antes de listar (solo quien supervisa).
@@ -72,7 +90,12 @@ const listar = async (query, user) => {
     }
 
     if (user.rol === ROLES.GGSS) {
-      where.usuario_id = user.id;
+      // El libro es de la instalación, no del guardia: ve lo de todos los turnos de su(s) instalación(es).
+      const ids = await instalacionesDelGuardia(user);
+      if (instalacion_id && !ids.includes(instalacion_id)) {
+        throw Object.assign(new Error('No tienes permiso para ver esta instalación.'), { statusCode: 403 });
+      }
+      where.instalacion_id = instalacion_id ? instalacion_id : { in: ids };
       // Lo que genera el sistema (sin marcar, marcajes) no es del guardia: lo ve como alerta, no como novedad.
       if (!tipo) where.tipo = { notIn: priorizacion.TIPOS_AUTOMATICOS };
     } else if (user.rol === ROLES.SUPERVISOR) {
@@ -132,12 +155,14 @@ const obtenerPorId = async (id, user) => {
       },
     });
 
-    if (user.rol === ROLES.GGSS) {
-      if (novedad.usuario_id !== user.id) {
+    if (user.rol === ROLES.GGSS && novedad.usuario_id !== user.id) {
+      // Puede ver lo de su instalación (libro), pero no el teléfono de sus compañeros.
+      if (!(await instalacionesDelGuardia(user)).includes(novedad.instalacion_id)) {
         const error = new Error('No tienes permiso para ver esta novedad');
         error.statusCode = 403;
         throw error;
       }
+      if (novedad.usuario) novedad.usuario = { ...novedad.usuario, telefono: undefined };
     }
 
     if (user.rol === ROLES.SUPERVISOR) {
@@ -465,7 +490,7 @@ const cambiarEstado = async (id, user, accion, data, permitidos, comentario = nu
         estado_nuevo: data.estado, comentario,
       } });
       return novedad;
-    });
+    }).then((novedad) => { avisarCambio(novedad); return novedad; });
   } catch (error) {
     if (error.code !== 'P2025') throw error;
     const actual = await prisma.novedad.findUnique({ where: { id } });

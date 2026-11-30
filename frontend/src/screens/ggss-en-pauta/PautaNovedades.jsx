@@ -299,10 +299,13 @@ export function PautaNovedades({ user }) {
       socket.emit("join:instalacion", user.instalacion_asignada_id);
     }
 
-    // Refrescar lista al recibir nueva novedad en la instalación
-    socket.on("novedad:nueva", () => cargarNovedades());
+    // El libro es de la instalación: cualquier novedad nueva, resuelta, escalada o registro automático recarga la lista.
+    ["novedad:nueva", "novedad:cambio", "novedad:asignada", "novedad:escalada"].forEach((ev) => socket.on(ev, () => cargarNovedades()));
+    // Respaldo si el socket se cayó mientras la pestaña estaba en segundo plano.
+    const alVolver = () => { if (document.visibilityState === "visible") cargarNovedades(); };
+    document.addEventListener("visibilitychange", alVolver);
 
-    return () => socket.disconnect();
+    return () => { document.removeEventListener("visibilitychange", alVolver); socket.disconnect(); };
   }, [user?.instalacion_asignada_id]);
 
   const handleSuccess = () => {
@@ -312,12 +315,11 @@ export function PautaNovedades({ user }) {
 
   const hace12h     = Date.now() - 12 * 60 * 60 * 1000;
   // Rondas y registros de rutina van aparte (Libro de rondas); no cuentan como incidencia
-  const incidencias = novedades.filter(n => !esRutina(n));
-  const rondas      = novedades.filter(n => esRutina(n));
+  // Recientes y Pendientes son lo que él reportó; el Libro es el de toda la instalación y recibe cada novedad al instante.
+  const incidencias = novedades.filter(n => !esRutina(n) && (!user?.id || n.usuario?.id === user.id));
   const pendientes  = incidencias.filter(n => n.estado !== "resuelta");
-  const resueltas   = incidencias.filter(n => n.estado === "resuelta");
   const recientes   = incidencias.filter(n => new Date(n.created_at).getTime() >= hace12h);
-  const visibles    = vista === "libro" ? [...resueltas, ...rondas]
+  const visibles    = vista === "libro" ? novedades
                     : vista === "recientes" ? recientes
                     : pendientes;
 
@@ -337,7 +339,7 @@ export function PautaNovedades({ user }) {
         {[
           { id: "recientes",  label: "Recientes",  count: recientes.length },
           { id: "pendientes", label: "Pendientes", count: pendientes.length },
-          { id: "libro",      label: "Mis reportes", count: resueltas.length + rondas.length },
+          { id: "libro",      label: "Libro", count: novedades.length },
         ].map(t => {
           const activo = vista === t.id;
           return (

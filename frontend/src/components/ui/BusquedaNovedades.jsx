@@ -11,7 +11,7 @@ const fechaCorta = (iso) => FECHA.format(new Date(iso)).replace(/\./g, "").repla
 
 const FILTROS_VACIOS = { categoria: "", instalacion: "", urgencia: "", guardia: "", resolvio: "" };
 const TODOS_LOS_FILTROS = ["categoria", "instalacion", "urgencia", "guardia"];
-const CATEGORIAS = { incidencias: "Incidencias resueltas", rutina: "Rondas y registros" };
+const CATEGORIAS = { incidencias: "Incidencias", rutina: "Rondas y registros" };
 
 function Resaltado({ texto, consulta }) {
   const t = String(texto ?? "");
@@ -135,7 +135,7 @@ export function BusquedaNovedades({ items, onAbrir, children, filtrosActivos = T
         <div className="gc-busq__panel">
           {usa("categoria") && <label>Tipo de registro
             <select value={filtros.categoria} onChange={poner("categoria")}>
-              <option value="">Todo</option><option value="incidencias">Incidencias resueltas</option><option value="rutina">Rondas y registros</option>
+              <option value="">Todo</option><option value="incidencias">Incidencias</option><option value="rutina">Rondas y registros</option>
             </select>
           </label>}
           {usa("instalacion") && <label>Instalación

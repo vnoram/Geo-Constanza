@@ -53,6 +53,22 @@ const avisar = (turno, novedad) => {
   } catch (_) { /* sin sockets el registro igual queda guardado */ }
 };
 
+// Avisa que cambió el libro de la instalación (entrada, salida, cierre): las pantallas abiertas recargan solas.
+// Va con un pequeño retraso para que lo escrito ya esté confirmado cuando recarguen.
+const avisarCambio = (turno) => {
+  try {
+    const io = getSocketIO();
+    const sala = salaInstalacion(turno.instalacion_id);
+    const empresa = empresaActual();
+    setTimeout(() => {
+      try {
+        io.to([sala, salaCentral(empresa)]).emit('novedad:cambio', { instalacion_id: turno.instalacion_id, automatica: true });
+        io.to([salaAdmin(empresa), salaCentral(empresa)]).emit('admin:dashboard_update', { entity: 'novedad' });
+      } catch (_) { /* sin sockets el registro igual queda guardado */ }
+    }, 400).unref();
+  } catch (_) { /* sin sockets el registro igual queda guardado */ }
+};
+
 const yaExiste = (db, turnoId, tipo) => db.novedad.findFirst({ where: { turno_id: turnoId, tipo }, select: { id: true } });
 
 /** El guardia marcó: cierra la "sin marcar" abierta (si la hay) y deja el registro de la entrada. */
@@ -78,16 +94,19 @@ const alMarcarEntrada = async ({ turno, asistencia, estado, gps }) => {
       await crear(tx, turno, TIPO.ENTRADA, `Entrada a las ${hora}.${sufijo}`, fuera ? { gps_dentro_rango: false } : {});
     }
   });
+  avisarCambio(turno);
 };
 
 const alMarcarSalida = async ({ turno, horaSalida, horasTrabajadas }) => {
   await prisma.$transaction((tx) => crear(tx, turno, TIPO.SALIDA, `Salida a las ${hhmm(horaSalida)} · ${horasTrabajadas.toFixed(1)} h trabajadas.`));
+  avisarCambio(turno);
 };
 
 /** Entrada olvidada que el sistema cerró (db puede ser una transacción). Una sola vez por turno. */
 const alCierreAutomatico = async (db, turno, horaSalida) => {
   if (await yaExiste(db, turno.id, TIPO.CIERRE)) return;
   await crear(db, turno, TIPO.CIERRE, `El guardia no marcó salida: el sistema cerró el turno a las ${hhmm(horaSalida)} (fin del turno).`);
+  avisarCambio(turno);
 };
 
 const ultimaRevision = new Map();

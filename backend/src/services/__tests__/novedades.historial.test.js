@@ -52,7 +52,15 @@ test('un fallo de historial propaga error y no informa éxito', async () => {
   prisma.novedadHistorial.create.mockRejectedValue(new Error('Historial no disponible'));
   await expect(service.resolver('n1', 'Cierre correcto', supervisor)).rejects.toThrow('Historial no disponible');
 });
+test('el guardia ve el libro de su instalación (historial de un compañero)', async () => {
+  prisma.turno.findMany.mockResolvedValue([{ instalacion_id: 'i1' }]);
+  prisma.usuario.findUnique.mockResolvedValue({ instalacion_asignada_id: null });
+  prisma.novedadHistorial.findMany.mockResolvedValue([]);
+  await expect(service.historial('n1', { id: 'otro', rol: ROLES.GGSS })).resolves.toEqual([]);
+});
 test('historial de otro guardia está prohibido', async () => {
+  prisma.turno.findMany.mockResolvedValue([{ instalacion_id: 'otra-instalacion' }]);
+  prisma.usuario.findUnique.mockResolvedValue({ instalacion_asignada_id: null });
   await expect(service.historial('n1', { id: 'otro', rol: ROLES.GGSS })).rejects.toMatchObject({ statusCode: 403 });
   expect(prisma.novedadHistorial.findMany).not.toHaveBeenCalled();
 });

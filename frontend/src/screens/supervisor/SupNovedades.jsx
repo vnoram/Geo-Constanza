@@ -354,6 +354,11 @@ export function SupNovedades({ user }) {
       );
     });
 
+    // Cualquier cambio en el libro (resuelta, asignada, registro automático) recarga la lista sin refrescar la página.
+    ["novedad:nueva", "novedad:cambio", "novedad:asignada"].forEach((ev) => socket.on(ev, () => cargarNovedades()));
+    const alVolver = () => { if (document.visibilityState === "visible") cargarNovedades(); };
+    document.addEventListener("visibilitychange", alVolver);
+
     // Alerta crítica desde Central
     socket.on("alerta_critica_central", (data) => {
       setAlertaCritica(data);
@@ -361,7 +366,7 @@ export function SupNovedades({ user }) {
       setTimeout(() => setAlertaCritica(null), 10000);
     });
 
-    return () => socket.disconnect();
+    return () => { document.removeEventListener("visibilitychange", alVolver); socket.disconnect(); };
   }, [user?.instalacion_asignada_id]);
 
   // ── Escalar ──────────────────────────────────────────────────────
@@ -390,11 +395,9 @@ export function SupNovedades({ user }) {
   const hace12h    = Date.now() - 12 * 60 * 60 * 1000;
   // Rondas y registros de rutina van aparte (Libro de rondas); no cuentan como incidencia
   const incidencias = novedades.filter(n => !esRutina(n));
-  const rondas      = novedades.filter(n => esRutina(n));
   const pendientes  = incidencias.filter(n => n.estado !== "resuelta");
-  const resueltas   = incidencias.filter(n => n.estado === "resuelta");
   const recientes   = incidencias.filter(n => new Date(n.created_at).getTime() >= hace12h);
-  const visibles    = vista === "libro" ? [...resueltas, ...rondas]
+  const visibles    = vista === "libro" ? novedades
                     : vista === "recientes" ? recientes
                     : pendientes;
 
@@ -436,7 +439,7 @@ export function SupNovedades({ user }) {
         {[
           { id: "recientes",  label: "Recientes",  count: recientes.length },
           { id: "pendientes", label: "Pendientes", count: pendientes.length },
-          { id: "libro",      label: "Libro de novedades", count: resueltas.length + rondas.length },
+          { id: "libro",      label: "Libro de novedades", count: novedades.length },
         ].map(t => {
           const activo = vista === t.id;
           return (

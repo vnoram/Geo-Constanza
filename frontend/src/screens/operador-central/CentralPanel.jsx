@@ -409,6 +409,7 @@ function IncidentesPanel({ token, novedadId, onNovedadAbierta }) {
   useEffect(() => {
     const socket = io(SOCKET_URL, { auth: (cb) => cb({ deviceToken: leerDeviceToken(), token: leerSesion("gc_token") || token }), transports: ["websocket"], reconnectionDelay: 2000 });
     socket.on("novedad:escalada_central", (data) => { setAlertaEscalada(data); cargar(); });
+    ["novedad:cambio", "novedad:nueva"].forEach((ev) => socket.on(ev, () => cargar())); // se actualiza sin refrescar
     return () => { socket.disconnect(); };
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
