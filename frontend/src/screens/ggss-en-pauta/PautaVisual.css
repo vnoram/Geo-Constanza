@@ -123,3 +123,16 @@
     font-size: 16px !important;
   }
 }
+
+/* Esfera náutica: el reloj no interviene en los controles del marcaje. */
+.pauta-turno__esfera {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 248px;
+  align-items: center;
+  gap: 20px;
+}
+.pauta-turno__datos { min-width: 0; }
+@media (max-width: 600px) {
+  .pauta-turno__esfera { grid-template-columns: minmax(0, 1fr); }
+  .pauta-turno__esfera > .gc-reloj-turno { justify-self: center; }
+}

@@ -1,5 +1,6 @@
 import { Aparecer } from "../../components/ui/Aparecer";
 import { Esqueleto } from "../../components/ui/Esqueleto";
+import { RelojTurno } from "../../components/ui/RelojTurno";
 import "./PautaVisual.css";
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
@@ -364,9 +365,11 @@ export function PautaTurno({ user }) {
         <>
           {/* Card de turno */}
           <div className="pauta-turno__resumen" style={{
-            background: `linear-gradient(135deg, ${T.accentGhost}, transparent)`,
+            background: T.bgCard,
             border: `1px solid ${T.accent}33`, borderRadius: T.radius, padding: 20, marginBottom: 16,
           }}>
+            <div className="pauta-turno__esfera">
+            <div className="pauta-turno__datos">
             <div className="guard-card-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "start" }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 11, color: T.accent, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.2 }}>
@@ -398,6 +401,9 @@ export function PautaTurno({ user }) {
               {!yaEntro && <Badge color="accent">GPS Listo</Badge>}
               {yaEntro && !yaSalio && <Badge color="yellow">En Turno</Badge>}
               {yaSalio && <Badge color="accent">Turno Completado</Badge>}
+            </div>
+            </div>
+            <RelojTurno turno={turno} finalizado={yaSalio} />
             </div>
           </div>
 
