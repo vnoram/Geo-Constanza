@@ -26,6 +26,7 @@ function leerTurnoCacheado() {
 }
 
 const GPS_ESPERA_MS = 12000;     // tiempo máximo para afinar la lectura
+const PRECISION_MAX_MARCAJE_M = 300; // con más margen de error el marcaje no es efectivo
 const GPS_PRECISION_OK_M = 25;   // con esta precisión se deja de esperar
 
 /**
@@ -199,6 +200,9 @@ export function PautaTurno({ user }) {
     try {
       const coords = await capturarGPS(setLecturaVivo);
       if (coords) setPrecisionGps(Math.round(coords.accuracy));
+      if (coords && coords.accuracy > PRECISION_MAX_MARCAJE_M) {
+        throw new Error(`Tu ubicación es demasiado imprecisa (±${Math.round(coords.accuracy)} m; máximo ${PRECISION_MAX_MARCAJE_M} m). El marcaje no fue efectivo. Márcalo desde un celular con GPS, en la instalación.`);
+      }
       const res = await fetch(`${API_BASE}/asistencia/entrada`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -267,6 +271,9 @@ export function PautaTurno({ user }) {
       setLecturaVivo(null);
       const coords = await capturarGPS(setLecturaVivo);
       if (coords) setPrecisionGps(Math.round(coords.accuracy));
+      if (coords && coords.accuracy > PRECISION_MAX_MARCAJE_M) {
+        throw new Error(`Tu ubicación es demasiado imprecisa (±${Math.round(coords.accuracy)} m; máximo ${PRECISION_MAX_MARCAJE_M} m). El marcaje no fue efectivo. Márcalo desde un celular con GPS, en la instalación.`);
+      }
       const res = await fetch(`${API_BASE}/asistencia/salida`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -523,9 +530,9 @@ export function PautaTurno({ user }) {
                   borderRadius: T.radius, padding: 10, marginBottom: 10,
                   fontSize: 12, color: T.yellow,
                 }}>
-                  Tu ubicación en este equipo es imprecisa (un computador no tiene GPS).
-                  Puedes marcar igual, pero un supervisor revisará tu marcaje. Para que quede
-                  verificado, márcalo desde un celular en la instalación.
+                  {precisionGps > PRECISION_MAX_MARCAJE_M
+                    ? `Tu ubicación en este equipo es demasiado imprecisa (más de ${PRECISION_MAX_MARCAJE_M} m de error; un computador no tiene GPS). El marcaje no será efectivo: márcalo desde un celular con GPS, en la instalación.`
+                    : "Tu ubicación en este equipo es imprecisa. Puedes marcar, pero un supervisor revisará tu marcaje. Para que quede verificado, acércate al punto de marcaje o usa un celular."}
                 </div>
               )}
               {loadingMarcaje && (

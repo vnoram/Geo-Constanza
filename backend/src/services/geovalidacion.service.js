@@ -57,15 +57,16 @@ function validarAsistencia(latGuardia, lonGuardia, latInstalacion, lonInstalacio
 }
 
 // Un GPS con más error que esto no sirve para ubicar a nadie (típico de un PC
-// que estima la posición por IP). El marcaje se acepta pero queda sin verificar.
-const PRECISION_MAX_UTIL_M = 1500;
+// que estima la posición por IP). Con un margen de error mayor el marcaje NO es efectivo: se rechaza.
+const PRECISION_MAX_UTIL_M = 300;
 
 /**
  * Clasifica un marcaje según la distancia a la instalación Y la precisión de la lectura.
  *
  * - verificado:    dentro del radio y con precisión suficiente.
  * - por_revisar:   podría estar dentro, pero la lectura es imprecisa.
- * - sin_ubicacion: no hay lectura utilizable (sin coordenadas o error enorme).
+ * - sin_ubicacion: no hay lectura (sin coordenadas); se registra y lo revisa un supervisor.
+ * - imprecisa:     el margen de error supera PRECISION_MAX_UTIL_M (300 m): no es efectivo, se rechaza.
  * - fuera:         está fuera aun descontando el error de la lectura (se rechaza).
  *
  * @returns {{resultado: string, permitido: boolean, distanciaMetros: (number|null),
@@ -92,12 +93,12 @@ function clasificarMarcaje(latGuardia, lonGuardia, latInstalacion, lonInstalacio
 
   if (precision !== null && precision > PRECISION_MAX_UTIL_M) {
     return {
-      resultado: 'sin_ubicacion',
-      permitido: true,
+      resultado: 'imprecisa',
+      permitido: false,
       distanciaMetros,
       precisionMetros: precision,
-      mensaje: `Este equipo no entrega una ubicación confiable (error de ±${precision} m). `
-        + 'El marcaje quedó registrado y un supervisor lo revisará; para verificarlo, marca desde un celular.',
+      mensaje: `Tu ubicación es demasiado imprecisa (error de ±${precision} m; máximo ${PRECISION_MAX_UTIL_M} m). `
+        + 'El marcaje no fue efectivo. Márcalo desde un celular con GPS, en la instalación.',
     };
   }
 
