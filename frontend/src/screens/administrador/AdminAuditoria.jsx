@@ -4,11 +4,14 @@ import { Aparecer } from "../../components/ui/Aparecer";
 import { Esqueleto } from "../../components/ui/Esqueleto";
 import "./AdminVisual.css";
 import { ResumenAnillo } from "../../components/ui/ResumenAnillo";
+import { Icon } from "../../components/ui/Icon";
 import { useEffect, useState } from "react";
 import { FONT, T } from "../../theme/theme";
 import { Badge } from "../../components/ui/Badge";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { Btn } from "../../components/ui/Btn";
+import { BarraFiltros } from "../../components/ui/BarraFiltros";
+import { normalizar } from "../../utils/tiempo";
 import { api } from "../../services/api";
 import { API_URL } from "../../config/api";
 import { useAuth } from "../../context/authCtx";
@@ -61,8 +64,9 @@ export function AdminAuditoria() {
   const { token } = useAuth();
   const [logs, setLogs] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
-  const [form, setForm] = useState({ usuario_id: "", accion: "relevantes", fecha_inicio: "", fecha_fin: "" });
-  const [filtros, setFiltros] = useState(form);
+  const FILTROS_INICIALES = { usuario_id: "", accion: "relevantes", fecha_inicio: "", fecha_fin: "" };
+  const [filtros, setFiltros] = useState(FILTROS_INICIALES);
+  const [busqueda, setBusqueda] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -99,15 +103,21 @@ export function AdminAuditoria() {
     } catch (e) { setError(e.message); }
     finally { setExportando(false); }
   };
-  const campo = { width: "100%", minWidth: 0, boxSizing: "border-box", padding: 10, background: T.bgInput, color: T.text, border: `1px solid ${T.border}`, borderRadius: T.radius };
-  const actualizar = e => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
+  const campo = { minWidth: 0, boxSizing: "border-box", height: 40, padding: "0 10px", background: T.bgInput, color: T.text, border: `1px solid ${T.border}`, borderRadius: 10, fontFamily: FONT.ui, fontSize: 13 };
+  const cambiar = (clave, valor) => { setFiltros((prev) => ({ ...prev, [clave]: valor })); setPage(1); };
+  const hayFiltros = JSON.stringify(filtros) !== JSON.stringify(FILTROS_INICIALES) || !!busqueda;
+  const limpiar = () => { setFiltros(FILTROS_INICIALES); setBusqueda(""); setPage(1); };
+  const termino = normalizar(busqueda);
+  const visibles = !termino ? logs : logs.filter((l) => normalizar([
+    describir(l.accion).texto, l.usuario?.nombre ?? "Sistema", TABLAS[l.tabla_afectada] ?? l.tabla_afectada, l.registro_id, l.ip_address,
+  ].join(" ")).includes(termino));
   return (
     <Aparecer className="admin-screen admin-visual adminauditoria g8-visual">
-      <SectionHeader title="Auditoría" sub="Log de cambios del sistema" />
+      <SectionHeader title="Auditoría" action={{ label: exportando ? "Exportando…" : <><Icon name="download" size={16} />{" Exportar PDF"}</>, onClick: () => !exportando && !loading && exportar() }} />
       {!loading && !error && logs.length > 0 && (() => {
         const cuenta = (id) => logs.filter(l => describir(l.accion).categoria === id).length;
         const relevantes = logs.length - cuenta("acceso");
-        const verTipo = (tipo) => () => { const f = { ...form, accion: tipo }; setForm(f); setFiltros(f); setPage(1); };
+        const verTipo = (tipo) => () => cambiar("accion", tipo);
         return (
           <ResumenAnillo porcentaje={Math.round((relevantes / logs.length) * 100)} titulo="Registros relevantes"
             sub={`${relevantes} de ${logs.length} en esta página`}
@@ -119,18 +129,21 @@ export function AdminAuditoria() {
             ]} />
         );
       })()}
-      <form className="admin-visual__filters" onSubmit={e => { e.preventDefault(); setPage(1); setFiltros({ ...form }); }} style={{ marginBottom: 16 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 12, marginBottom: 12 }}>
-          <label>Usuario<><input type="hidden" name="usuario_id" value={form.usuario_id} /><Selector bloque etiqueta="Usuario" value={form.usuario_id || "__todos__"} onChange={(valor) => actualizar({ target: { name: "usuario_id", value: valor === "__todos__" ? "" : valor } })} opciones={[{ valor: "__todos__", etiqueta: "Todos" }, ...usuarios.map(u => ({ valor: u.id, etiqueta: u.nombre }))]} /></></label>
-          <label>Tipo<><input type="hidden" name="accion" value={form.accion} /><Selector bloque etiqueta="Tipo" value={form.accion} onChange={(valor) => actualizar({ target: { name: "accion", value: valor } })} opciones={TIPOS.map(([id, texto]) => ({ valor: id, etiqueta: texto }))} /></></label>
-          <label>Desde<input type="date" name="fecha_inicio" value={form.fecha_inicio} onChange={actualizar} style={campo} /></label>
-          <label>Hasta<input type="date" name="fecha_fin" value={form.fecha_fin} onChange={actualizar} style={campo} /></label>
+      <BarraFiltros busqueda={busqueda} onBusqueda={setBusqueda} placeholder="Buscar en esta página por acción, usuario o referencia…"
+        filtros={TIPOS.map(([id, etiqueta]) => ({ id, etiqueta }))} filtro={filtros.accion} onFiltro={(v) => cambiar("accion", v)} etiquetaGrupo="Filtrar por tipo de registro" />
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginBottom: 14 }}>
+        <div style={{ flex: "0 0 230px" }}>
+          <Selector bloque etiqueta="Usuario" value={filtros.usuario_id || "__todos__"} onChange={(valor) => cambiar("usuario_id", valor === "__todos__" ? "" : valor)}
+            opciones={[{ valor: "__todos__", etiqueta: "Todos los usuarios" }, ...usuarios.map((u) => ({ valor: u.id, etiqueta: u.nombre }))]} />
         </div>
-        <div className="action-wrap" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <Btn type="submit" variant="outline">Aplicar filtros</Btn>
-          <Btn type="button" icon="file-text" onClick={exportar} loading={exportando} disabled={loading}>Exportar PDF</Btn>
-        </div>
-      </form>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: T.textSec }}>Desde
+          <input type="date" aria-label="Desde" value={filtros.fecha_inicio} max={filtros.fecha_fin || undefined} onChange={(e) => cambiar("fecha_inicio", e.target.value)} style={campo} />
+        </label>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: T.textSec }}>Hasta
+          <input type="date" aria-label="Hasta" value={filtros.fecha_fin} min={filtros.fecha_inicio || undefined} onChange={(e) => cambiar("fecha_fin", e.target.value)} style={campo} />
+        </label>
+        {hayFiltros && <button type="button" className="gc-filtro" onClick={limpiar}>Limpiar filtros</button>}
+      </div>
       {error && <p role="alert" style={{ color: T.red }}>{error}</p>}
       {loading && <Esqueleto filas={3} alto={64} />}
       {!loading && !error && (
@@ -140,8 +153,8 @@ export function AdminAuditoria() {
               <tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Acción</th><th scope="col">Usuario</th><th scope="col">Sobre</th><th scope="col">Referencia</th></tr>
             </thead>
             <tbody>
-              {!logs.length && <tr><td colSpan={6} className="disp-tabla__vacio">Sin registros para estos filtros.</td></tr>}
-              {logs.map(l => {
+              {!visibles.length && <tr><td colSpan={6} className="disp-tabla__vacio">Sin registros para estos filtros.</td></tr>}
+              {visibles.map(l => {
                 const { texto, categoria } = describir(l.accion);
                 const cat = CATEGORIAS[categoria];
                 return (

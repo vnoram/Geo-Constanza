@@ -6,7 +6,7 @@ import { Selector } from "./Selector";
  * Buscador y filtros por estado de una lista, con contador en cada filtro.
  * ESTÁNDAR de la app: el buscador ocupa el ancho y los filtros van en UN solo botón de icono
  * (sliders) con menú desplegable; el botón se resalta cuando hay un filtro distinto del primero.
- *  - filtros: [{ id, etiqueta, n, alerta? }]; `alerta` pinta el filtro en ámbar cuando n > 0.
+ *  - filtros: [{ id, etiqueta, n?, alerta? }]; `n` (contador) es opcional; `alerta` pinta el filtro en ámbar cuando n > 0.
  * El filtrado en sí lo hace la pantalla: este componente solo muestra y avisa los cambios.
  */
 export function BarraFiltros({ busqueda, onBusqueda, placeholder = "Buscar…", filtros, filtro, onFiltro, etiquetaGrupo = "Filtrar por estado" }) {
@@ -18,7 +18,7 @@ export function BarraFiltros({ busqueda, onBusqueda, placeholder = "Buscar…", 
       </label>
       <Selector icono="sliders-vertical" resaltado={filtro !== filtros[0]?.id} etiqueta={etiquetaGrupo}
         value={filtro} onChange={onFiltro}
-        opciones={filtros.map((f) => ({ valor: f.id, etiqueta: `${f.alerta && f.n > 0 ? "⚠ " : ""}${f.etiqueta} · ${f.n}` }))} />
+        opciones={filtros.map((f) => ({ valor: f.id, etiqueta: `${f.alerta && f.n > 0 ? "⚠ " : ""}${f.etiqueta}${f.n == null ? "" : ` · ${f.n}`}` }))} />
     </div>
   );
 }
