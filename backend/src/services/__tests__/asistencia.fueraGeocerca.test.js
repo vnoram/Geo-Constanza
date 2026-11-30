@@ -81,3 +81,14 @@ test('un marcaje dentro de la geocerca sigue verificado', async () => {
   const res = await marcar({ latitud: 0.0002 });
   expect(res).toMatchObject({ verificacion_gps: 'verificado' });
 });
+
+test('un margen de error de ubicación mayor a 300 m deja el marcaje sin efecto, aun con la política activa', async () => {
+  process.env.DEVICE_POLICY = 'on';
+  await expect(marcar({ latitud: 0, precision_m: 42804 })).rejects.toMatchObject({ statusCode: 400 });
+  expect(prisma.asistencia.create).not.toHaveBeenCalled();
+});
+
+test('sin lectura de ubicación el marcaje desde un teléfono no es efectivo', async () => {
+  await expect(marcar({ latitud: null, longitud: null, precision_m: null })).rejects.toMatchObject({ statusCode: 400 });
+  expect(prisma.asistencia.create).not.toHaveBeenCalled();
+});

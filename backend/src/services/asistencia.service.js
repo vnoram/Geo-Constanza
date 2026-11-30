@@ -164,6 +164,13 @@ const registrarEntrada = async (data, user, esFallbackOverride = null) => {
     // La tablet es un equipo fijo en la instalación: sin coordenadas no hay nada que validar.
     const hayCoordenadas = lat != null && lon != null && !isNaN(lat) && !isNaN(lon);
     let gps;
+    // Sin lectura de ubicación el marcaje no es efectivo (solo la tablet fija de la instalación no la necesita).
+    if (!hayCoordenadas && metodoReal !== 'tablet') {
+      throw Object.assign(
+        new Error('No se pudo obtener tu ubicación. El marcaje no fue efectivo. Márcalo desde un celular con GPS, en la instalación.'),
+        { statusCode: 400 },
+      );
+    }
     if (!hayCoordenadas && metodoReal === 'tablet') {
       gps = { resultado: 'tablet', permitido: true, distanciaMetros: null, precisionMetros: null, mensaje: 'Marcaje desde la tablet de la instalación.' };
     } else {

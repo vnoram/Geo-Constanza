@@ -32,7 +32,7 @@ const GPS_PRECISION_OK_M = 25;   // con esta precisión se deja de esperar
 /**
  * Sigue al GPS unos segundos y devuelve la lectura MÁS precisa (un PC o un celular
  * en interior suelen empezar con un error grande y mejorar). Devuelve null si el
- * equipo no entrega ubicación: el marcaje se registra igual, señalado como sin ubicación.
+ * equipo no entrega ubicación: en ese caso el marcaje no es efectivo y no se envía.
  * @param {(precisionM:number)=>void} [onLectura] se llama con cada lectura nueva
  */
 function capturarGPS(onLectura) {
@@ -200,7 +200,10 @@ export function PautaTurno({ user }) {
     try {
       const coords = await capturarGPS(setLecturaVivo);
       if (coords) setPrecisionGps(Math.round(coords.accuracy));
-      if (coords && coords.accuracy > PRECISION_MAX_MARCAJE_M) {
+      if (!coords) {
+        throw new Error("No se pudo obtener tu ubicación. El marcaje no fue efectivo. Márcalo desde un celular con GPS, en la instalación.");
+      }
+      if (coords.accuracy > PRECISION_MAX_MARCAJE_M) {
         throw new Error(`Tu ubicación es demasiado imprecisa (±${Math.round(coords.accuracy)} m; máximo ${PRECISION_MAX_MARCAJE_M} m). El marcaje no fue efectivo. Márcalo desde un celular con GPS, en la instalación.`);
       }
       const res = await fetch(`${API_BASE}/asistencia/entrada`, {
@@ -271,7 +274,10 @@ export function PautaTurno({ user }) {
       setLecturaVivo(null);
       const coords = await capturarGPS(setLecturaVivo);
       if (coords) setPrecisionGps(Math.round(coords.accuracy));
-      if (coords && coords.accuracy > PRECISION_MAX_MARCAJE_M) {
+      if (!coords) {
+        throw new Error("No se pudo obtener tu ubicación. El marcaje no fue efectivo. Márcalo desde un celular con GPS, en la instalación.");
+      }
+      if (coords.accuracy > PRECISION_MAX_MARCAJE_M) {
         throw new Error(`Tu ubicación es demasiado imprecisa (±${Math.round(coords.accuracy)} m; máximo ${PRECISION_MAX_MARCAJE_M} m). El marcaje no fue efectivo. Márcalo desde un celular con GPS, en la instalación.`);
       }
       const res = await fetch(`${API_BASE}/asistencia/salida`, {
