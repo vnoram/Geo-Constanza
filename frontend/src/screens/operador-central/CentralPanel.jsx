@@ -140,7 +140,11 @@ const MapaInstalaciones = memo(function MapaInstalaciones({ token, ultimaUbicaci
       .catch((e) => console.error("[CentralMapa] Error:", e))
       .finally(() => setCargando(false));
 
-    return () => { detenerAnillosRef.current?.(); detenerAnillosRef.current = null; map.remove(); mapRef.current = null; };
+    // Si el contenedor cambia de tamaño (otro navegador, zoom, panel que se abre) el mapa se reacomoda y no deja franjas grises.
+    const observador = typeof ResizeObserver === "function" ? new ResizeObserver(() => map.invalidateSize()) : null;
+    observador?.observe(containerRef.current);
+
+    return () => { observador?.disconnect(); detenerAnillosRef.current?.(); detenerAnillosRef.current = null; map.remove(); mapRef.current = null; };
   }, [mapReady, token]);
 
   // Actualizar marcador en tiempo real al recibir evento de socket
