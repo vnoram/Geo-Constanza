@@ -33,3 +33,4 @@
   .gc-busq__fila > :nth-child(4), .gc-busq__fila > :nth-child(5), .gc-busq__fila > :nth-child(6) { grid-column: 1 / -1; }
   .gc-busq__fila > :nth-child(7) { grid-column: 4; grid-row: 1; }
 }
+.gc-busq__auto { margin-left: 6px; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; color: #D2C6EE; background: rgba(122,78,191,.22); }

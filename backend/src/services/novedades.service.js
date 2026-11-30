@@ -14,6 +14,7 @@ const { ROLES } = require('../constants/roles');
 const { ESTADO_NOVEDAD, ESTADO_USUARIO, ESTADO_TURNO } = require('../constants/estados');
 const { URGENCIAS } = require('../constants/urgencias');
 const { conFolio, siguienteFolio } = require('../utils/folioNovedad');
+const novedadesAutomaticas = require('./novedadesAutomaticas.service');
 const { ACCION_NOVEDAD } = require('../constants/accionesNovedad');
 const { salaAdmin, salaCentral } = require('../constants/salas');
 const { empresaActual } = require('../config/tenant');
@@ -45,6 +46,8 @@ const conFotoFirmada = async (novedad) => ({
  */
 const listar = async (query, user) => {
   try {
+    // Abre las "Guardia sin marcar" que correspondan antes de listar (solo quien supervisa).
+    if (user.rol !== ROLES.GGSS) await novedadesAutomaticas.revisarAusencias().catch((e) => logger.warn('No se pudo revisar ausencias', { error: e.message }));
     const {
       instalacion_id,
       tipo,

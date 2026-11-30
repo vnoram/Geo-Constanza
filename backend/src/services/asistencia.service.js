@@ -1,7 +1,8 @@
 const { prisma } = require('../config/database');
 const { getSocketIO } = require('../socket/socketManager');
 const { habilitada } = require('./dispositivos.service');
-const { TIPOS_SIN_REPORTE_CIERRE } = require('./priorizacion.service');
+const { TIPOS_SIN_REPORTE_CIERRE, TIPOS_AUTOMATICOS } = require('./priorizacion.service');
+const novedadesAutomaticas = require('./novedadesAutomaticas.service');
 const geovalidacion = require('./geovalidacion.service');
 const { ROLES } = require('../constants/roles');
 const { salaInstalacion, salaAdmin, salaCentral } = require('../constants/salas');
@@ -75,6 +76,7 @@ const cerrarVencidas = async (db, abiertas, ahora) => {
       },
     });
     console.warn('[Asistencia] Cierre automático de entrada olvidada:', a.id, 'turno', a.turno_id);
+    await novedadesAutomaticas.alCierreAutomatico(db, a.turno, salida);
     cerradas.push({ ...a, hora_salida: salida, metodo_salida: METODO_CIERRE_AUTOMATICO });
   }
   return { vigentes, cerradas };
@@ -235,10 +237,14 @@ const registrarEntrada = async (data, user, esFallbackOverride = null) => {
       },
     });
 
-    return { asistencia, ahora, estado, esFallback, lat, lon, gps };
+    return { asistencia, ahora, estado, esFallback, lat, lon, gps, turno };
   }, { isolationLevel: 'ReadCommitted' });
-  const { asistencia, ahora, estado, esFallback, lat, lon, gps } = resultado;
+  const { asistencia, ahora, estado, esFallback, lat, lon, gps, turno: turnoEntrada } = resultado;
   if (!ahora) return asistencia; // Reintento idempotente, sin repetir notificaciones.
+
+  // Libro de novedades: cierra la "sin marcar" abierta y deja el registro de la entrada (no bloquea el marcaje).
+  await novedadesAutomaticas.alMarcarEntrada({ turno: turnoEntrada, asistencia, estado, gps })
+    .catch((e) => console.warn('[Asistencia] No se pudo registrar la novedad automática de entrada:', e.message));
 
   // Emitir evento WebSocket (no crítico — no bloquea el registro si falla)
   try {
@@ -303,7 +309,8 @@ const registrarEntrada = async (data, user, esFallbackOverride = null) => {
 const exigirReporteTurno = async (turnoId, db = prisma) => {
   const reportes = await db.novedad.count({ where: {
     turno_id: turnoId,
-    ...(habilitada() ? { tipo: { notIn: TIPOS_SIN_REPORTE_CIERRE } } : {}),
+    // Lo que escribe el sistema (sin marcar, entrada, salida…) nunca vale como reporte del guardia.
+    tipo: { notIn: habilitada() ? [...new Set([...TIPOS_SIN_REPORTE_CIERRE, ...TIPOS_AUTOMATICOS])] : TIPOS_AUTOMATICOS },
   } });
   if (reportes === 0) {
     throw Object.assign(
@@ -352,6 +359,9 @@ const registrarSalida = async (data, user) => {
       horas_extra: parseFloat(horasExtra.toFixed(2)),
     },
   });
+
+  await novedadesAutomaticas.alMarcarSalida({ turno: asistencia.turno, horaSalida: ahora, horasTrabajadas })
+    .catch((e) => console.warn('[Asistencia] No se pudo registrar la novedad automática de salida:', e.message));
 
   // Notificar al panel admin global
   try {

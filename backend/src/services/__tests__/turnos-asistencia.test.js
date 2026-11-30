@@ -8,6 +8,9 @@ jest.mock('../../config/database', () => ({ prisma: {
   $transaction: jest.fn(), $executeRaw: jest.fn(),
 } }));
 jest.mock('../../socket/socketManager', () => ({ getSocketIO: jest.fn() }));
+jest.mock('../novedadesAutomaticas.service', () => ({
+  alMarcarEntrada: jest.fn().mockResolvedValue(), alMarcarSalida: jest.fn().mockResolvedValue(), alCierreAutomatico: jest.fn().mockResolvedValue(),
+}));
 jest.mock('../supervisor.helper', () => ({ resolverInstalacionesSupervisor: jest.fn(), exigirAlcanceInstalacion: jest.fn() }));
 const { prisma } = require('../../config/database');
 const { instanteChile } = require('../../utils/fechaChile');
@@ -31,6 +34,7 @@ const entrada = () => asistencia.registrarEntrada({ instalacion_id: 'i', metodo:
 let emit;
 beforeEach(() => {
   jest.resetAllMocks();
+  for (const f of Object.values(require('../novedadesAutomaticas.service'))) f.mockResolvedValue();
   jest.useFakeTimers().setSystemTime(instanteChile('2026-09-27', '00:21'));
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   prisma.$transaction.mockImplementation((cb) => typeof cb === 'function' ? cb(prisma) : Promise.all(cb));
@@ -280,7 +284,7 @@ test('salida sin reporte del turno: 409 y no cierra la asistencia', async () => 
   prisma.novedad.count.mockResolvedValue(0);
   await expect(asistencia.registrarSalida({ asistencia_id: 'as-A', metodo: 'tablet' }, { id: 'u' }))
     .rejects.toMatchObject({ statusCode: 409, message: expect.stringContaining('reporte del turno') });
-  expect(prisma.novedad.count).toHaveBeenCalledWith({ where: { turno_id: 'A' } });
+  expect(prisma.novedad.count).toHaveBeenCalledWith({ where: { turno_id: 'A', tipo: { notIn: expect.arrayContaining(['Guardia sin marcar', 'Entrada registrada']) } } });
   expect(prisma.asistencia.update).not.toHaveBeenCalled();
 });
 test('estado cierra la entrada olvidada, informa el cierre y devuelve el turno vigente', async () => {

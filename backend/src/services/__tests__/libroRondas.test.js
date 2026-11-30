@@ -32,8 +32,8 @@ beforeEach(() => {
 });
 
 describe('tipos de rutina', () => {
-  test('son exactamente los cuatro tipos de urgencia verde', () => {
-    expect([...TIPOS_RUTINA].sort()).toEqual(['Cambio de turno', 'Fin de ronda', 'Ronda', 'Sin novedad']);
+  test('son exactamente los tipos de urgencia verde (rondas y registros automáticos de marcaje)', () => {
+    expect([...TIPOS_RUTINA].sort()).toEqual(['Cambio de turno', 'Cierre automático', 'Entrada registrada', 'Entrada tardía', 'Fin de ronda', 'Ronda', 'Salida registrada', 'Sin novedad']);
     for (const t of TIPOS_RUTINA) expect(evaluarUrgencia(t)).toBe('verde');
   });
 

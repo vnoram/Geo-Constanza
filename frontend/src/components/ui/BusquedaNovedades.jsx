@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { T } from "../../theme/theme";
 import { Icon } from "./Icon";
-import { horaNovedad } from "../../utils/novedades";
+import { esAutomatica, horaNovedad } from "../../utils/novedades";
 import "./BusquedaNovedades.css";
 
 const URGENCIA = { rojo: "#E5252A", amarillo: "#F0A35E", verde: "#3E9A72" };
@@ -113,7 +113,7 @@ export function BusquedaNovedades({ items, onAbrir, children }) {
               <button key={n.id} type="button" role="row" className="gc-busq__fila" style={{ "--c": URGENCIA[urg] ?? URGENCIA.verde }} onClick={() => onAbrir(n)} title="Ver detalle">
                 <span data-etq="Fecha">{fechaCorta(n.created_at)}</span>
                 <span data-etq="Hora" className="gc-busq__mono">{horaNovedad(n.created_at)}</span>
-                <span className="gc-busq__tipo"><Resaltado texto={n.tipo} consulta={q} /></span>
+                <span className="gc-busq__tipo"><Resaltado texto={n.tipo} consulta={q} />{esAutomatica(n) && <small className="gc-busq__auto">auto</small>}</span>
                 <span><Resaltado texto={n.instalacion?.nombre ?? "—"} consulta={q} /></span>
                 <span><Resaltado texto={n.usuario?.nombre ?? "—"} consulta={q} /></span>
                 <span className="gc-busq__desc"><Resaltado texto={n.descripcion} consulta={q} /></span>

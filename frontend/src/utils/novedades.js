@@ -1,6 +1,9 @@
 // Tipos de rutina (urgencia verde): van al "Libro de rondas", no cuentan como incidencia.
 // Debe coincidir con MATRIZ_URGENCIA (backend/src/services/priorizacion.service.js).
-export const TIPOS_RUTINA = ["Ronda", "Sin novedad", "Fin de ronda", "Cambio de turno"];
+export const TIPOS_RUTINA = ["Ronda", "Sin novedad", "Fin de ronda", "Cambio de turno", "Entrada registrada", "Entrada tardía", "Salida registrada", "Cierre automático"];
+// Las genera el sistema a partir de los marcajes (la "sin marcar" es una incidencia, el resto es rutina).
+export const TIPOS_AUTOMATICOS = ["Guardia sin marcar", "Entrada registrada", "Entrada tardía", "Salida registrada", "Cierre automático"];
+export const esAutomatica = (n) => TIPOS_AUTOMATICOS.includes(n?.tipo);
 export const esRutina = (n) => TIPOS_RUTINA.includes(n?.tipo);
 
 const formatoHora = new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });

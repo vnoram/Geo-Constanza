@@ -14,7 +14,7 @@ import { SectionHeader } from "../../components/ui/SectionHeader";
 import { api } from "../../services/api";
 import { Dialogo } from "../../components/ui/Dialogo";
 import { SOCKET_URL } from "../../config/api";
-import { esRutina, horaNovedad } from "../../utils/novedades";
+import { esRutina, esAutomatica, horaNovedad } from "../../utils/novedades";
 import { NovedadesPorDia } from "../../components/ui/NovedadesPorDia";
 import { BusquedaNovedades } from "../../components/ui/BusquedaNovedades";
 import { NovedadMini } from "../../components/ui/NovedadMini";
@@ -144,6 +144,7 @@ export function TarjetaNovedadCompacta({ n, onClick }) {
               <span style={{ fontSize: 12, color: T.textSec, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {n.descripcion}
               </span>
+              {esAutomatica(n) && <Badge color="focus">Automática</Badge>}
               {!esRutina(n) && !resuelta && (
                 <Badge color={escalada ? "red" : "yellow"}>{String(n.estado).replace("_", " ")}</Badge>
               )}
@@ -173,6 +174,7 @@ export function DetalleNovedadModal({ novedad: n, onClose, onResolver, onEscalar
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, gap: 8 }}>
           <span style={{ fontWeight: 700, fontSize: 16, color: colors.border }}>{n.tipo}</span>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {esAutomatica(n) && <Badge color="focus">Automática</Badge>}
             <Badge color={colors.badge}>{n.urgencia ?? "verde"}</Badge>
             <button className="touch-target gc-accion-btn gc-accion-btn--morado" aria-label="Cerrar" onClick={onClose} style={{
               background: "none", border: "none", color: T.textMut, fontSize: 20, cursor: "pointer",
@@ -193,7 +195,7 @@ export function DetalleNovedadModal({ novedad: n, onClose, onResolver, onEscalar
             {fila("Reportada", formatFechaHora(n.created_at))}
             {fila("Estado", n.estado ? (n.estado.charAt(0).toUpperCase() + n.estado.slice(1)).replace("_", " ") : null)}
             {n.estado === "resuelta" && fila("Resuelta el", n.fecha_atencion ? formatFechaHora(n.fecha_atencion) : null)}
-            {n.estado === "resuelta" && fila("Resuelta por", n.responsable?.nombre)}
+            {n.estado === "resuelta" && fila("Resuelta por", n.responsable?.nombre ?? (esAutomatica(n) ? "El sistema (el guardia marcó su entrada)" : null))}
             {n.estado === "en_atencion" && fila("Derivada a", n.responsable?.nombre)}
             {n.gps_dentro_rango === false && (
               <div style={{ marginTop: 4 }}><Badge color="yellow">GPS fuera de rango</Badge></div>

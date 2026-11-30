@@ -30,7 +30,18 @@ const MATRIZ_URGENCIA = {
   'Sin novedad':          'verde',
   'Fin de ronda':         'verde',
   'Cambio de turno':      'verde',
+
+  // ── Generadas por el sistema a partir de los marcajes ───────────
+  'Guardia sin marcar':   'amarillo', // incidencia: el supervisor debe actuar
+  'Entrada registrada':   'verde',
+  'Entrada tardía':       'verde',
+  'Salida registrada':    'verde',
+  'Cierre automático':    'verde',
 };
+
+const TIPO_AUSENTE = 'Guardia sin marcar';
+// Las escribe el sistema, no el guardia: no valen como el "reporte del turno" que exige la salida.
+const TIPOS_AUTOMATICOS = [TIPO_AUSENTE, 'Entrada registrada', 'Entrada tardía', 'Salida registrada', 'Cierre automático'];
 
 /**
  * Evalúa la urgencia de una novedad basado en su tipo.
@@ -54,5 +65,7 @@ module.exports = {
   evaluarUrgencia,
   TIPOS_RUTINA,
   SOLO_INCIDENCIAS,
+  TIPO_AUSENTE,
+  TIPOS_AUTOMATICOS,
   TIPOS_SIN_REPORTE_CIERRE: TIPOS_RUTINA.filter(tipo => tipo !== 'Sin novedad'),
 };

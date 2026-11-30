@@ -1,7 +1,7 @@
 import { T, FONT } from "../../theme/theme";
 import { Badge } from "./Badge";
 import { IconoFranja } from "./IconoFranja";
-import { esRutina, horaNovedad } from "../../utils/novedades";
+import { esRutina, esAutomatica, horaNovedad } from "../../utils/novedades";
 
 const URGENCIA = {
   rojo:     { color: T.red,    badge: "red" },
@@ -32,7 +32,10 @@ export function NovedadMini({ n, onClick, instalacion }) {
           fontFamily: FONT.mono, fontWeight: 800, fontSize: 14, whiteSpace: "nowrap",
           background: T.bgInput, border: `1px solid ${T.border}`, borderRadius: T.radius, padding: "2px 7px",
         }}>{horaNovedad(n.created_at)}</span>
-        {!rutina && <Badge color={c.badge}>{urgencia}</Badge>}
+        <span style={{ display: "flex", gap: 4 }}>
+          {esAutomatica(n) && <Badge color="focus">Auto</Badge>}
+          {!rutina && <Badge color={c.badge}>{urgencia}</Badge>}
+        </span>
       </div>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 6 }}>
         <span style={{ fontWeight: 700, fontSize: 13, lineHeight: 1.25, color: c.color, overflowWrap: "break-word", minWidth: 0 }}>{n.tipo}</span>
