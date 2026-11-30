@@ -1,4 +1,5 @@
 import "../Grupo8Visual.css";
+import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
 import { Aparecer } from "../../components/ui/Aparecer";
 import { Esqueleto } from "../../components/ui/Esqueleto";
@@ -134,7 +135,7 @@ function ModalPauta4x4({ onClose, onSuccess, guardias, instalaciones }) {
     }
   };
 
-  return (
+  return createPortal(
     <Aparecer salida desplazar={false} className="admin-modal-overlay" style={{
       position: "fixed", inset: 0, background: "rgba(14,23,20,0.85)",
       display: "flex", alignItems: "center", justifyContent: "center",
@@ -328,7 +329,8 @@ function ModalPauta4x4({ onClose, onSuccess, guardias, instalaciones }) {
           </>
         )}
       </Aparecer>
-    </Aparecer>
+    </Aparecer>,
+    document.body
   );
 }
 

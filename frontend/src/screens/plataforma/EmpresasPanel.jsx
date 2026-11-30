@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
 import { Aparecer } from "../../components/ui/Aparecer";
 import { Esqueleto } from "../../components/ui/Esqueleto";
@@ -26,7 +27,7 @@ const tieneAdmin = (e) => !!e.administradores?.some((a) => a.estado === "activo"
 
 // ─── Cuadro de diálogo base ──────────────────────────────────────
 function Dialogo({ titulo, subtitulo, onClose, children }) {
-  return (
+  return createPortal(
     <Aparecer salida desplazar={false}
       className="admin-modal-overlay"
       role="dialog"
@@ -53,7 +54,8 @@ function Dialogo({ titulo, subtitulo, onClose, children }) {
         </div>
         {children}
       </Aparecer>
-    </Aparecer>
+    </Aparecer>,
+    document.body
   );
 }
 

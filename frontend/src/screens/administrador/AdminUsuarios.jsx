@@ -1,4 +1,5 @@
 import "../Grupo8Visual.css";
+import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
 import { Aparecer } from "../../components/ui/Aparecer";
 import { Esqueleto } from "../../components/ui/Esqueleto";
@@ -103,7 +104,7 @@ function UsuarioModal({ inicial, instalaciones: todas, onClose, onSaved }) {
     }
   };
 
-  return (
+  return createPortal(
     <Aparecer salida desplazar={false} className="admin-modal-overlay" style={{
       position: "fixed", inset: 0, zIndex: 100,
       background: "rgba(14,23,20,0.88)", backdropFilter: "blur(4px)",
@@ -225,7 +226,8 @@ function UsuarioModal({ inicial, instalaciones: todas, onClose, onSaved }) {
           </div>
         </form>
       </Aparecer>
-    </Aparecer>
+    </Aparecer>,
+    document.body
   );
 }
 
