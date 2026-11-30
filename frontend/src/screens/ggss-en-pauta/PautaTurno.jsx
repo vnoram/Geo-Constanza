@@ -391,6 +391,7 @@ export function PautaTurno({ user }) {
                 onClick: yaEntro ? marcarSalida : marcarEntrada, cargando: loadingMarcaje,
                 aria: yaEntro ? "Marcar salida" : "Marcar entrada",
                 nota: loadingMarcaje ? (lecturaVivo === null ? "Buscando tu ubicación…" : `Afinando ubicación · ±${lecturaVivo} m`)
+                  : precisionGps !== null && precisionGps > 300 ? "Ubicación imprecisa: no podrás marcar desde este equipo"
                   : precisionGps !== null ? `Toca el astrolabio para marcar · ±${precisionGps} m` : "Toca el astrolabio para marcar",
               }} />
             </div>
