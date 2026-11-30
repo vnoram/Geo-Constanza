@@ -82,8 +82,21 @@ const obtenerPorId = async (id, user) => {
   return turno;
 };
 
+// Los guardias solo se programan en recintos operativos activos: el centro operativo es de la central de monitoreo.
+const exigirInstalacionAsignable = async (instalacion_id) => {
+  const inst = await prisma.instalacion.findUnique({ where: { id: instalacion_id }, select: { estado: true, tipo_recinto: true } });
+  if (!inst) throw Object.assign(new Error('La instalación no existe.'), { statusCode: 404 });
+  if (inst.tipo_recinto === 'Centro operativo') {
+    throw Object.assign(new Error('El centro operativo es exclusivo del operador central: no se le asignan guardias.'), { statusCode: 400 });
+  }
+  if (inst.estado !== 'activa') {
+    throw Object.assign(new Error('La instalación está inactiva: actívala antes de programar turnos.'), { statusCode: 400 });
+  }
+};
+
 const crear = async (data, creadoPor, user) => {
   await exigirAlcanceInstalacion(user, data.instalacion_id);
+  await exigirInstalacionAsignable(data.instalacion_id);
   // Validar conflictos antes de crear
   const conflicto = data.usuario_id ? await buscarConflicto(data) : null;
 
@@ -233,11 +246,11 @@ const DIAS_PAUTA = CICLOS_PAUTA * 8;
 const crearPauta4x4 = async (data, creadoPor) => {
   const { usuario_id, instalacion_id, fecha_inicio, hora_inicio, hora_fin, reemplazar = false } = data;
 
-  // Un guardia con instalación asignada solo puede tener su pauta en esa instalación
+  await exigirInstalacionAsignable(instalacion_id);
+
+  // Si la pauta es en otra instalación que la asignada, la asignación del guardia pasa a la nueva (misma transacción).
   const guardia = await prisma.usuario.findUnique({ where: { id: usuario_id }, select: { instalacion_asignada_id: true } });
-  if (guardia?.instalacion_asignada_id && guardia.instalacion_asignada_id !== instalacion_id) {
-    throw Object.assign(new Error('El guardia está asignado a otra instalación. Cambia su asignación en Usuarios antes de generar la pauta.'), { statusCode: 400 });
-  }
+  const cambiaInstalacion = guardia?.instalacion_asignada_id !== instalacion_id;
 
   const inicio = aFechaDB(fecha_inicio);
 
@@ -340,10 +353,12 @@ const crearPauta4x4 = async (data, creadoPor) => {
 
   // Borrado (si se reemplaza) e inserción en una única transacción atómica
   const operaciones = turnosACrear.map((turno) => prisma.turno.create({ data: turno }));
-  const resultado = await prisma.$transaction(
-    borrarAnteriores ? [borrarAnteriores, ...operaciones] : operaciones,
-  );
-  const creados = borrarAnteriores ? resultado.slice(1) : resultado;
+  const previas = [
+    ...(borrarAnteriores ? [borrarAnteriores] : []),
+    ...(cambiaInstalacion ? [prisma.usuario.update({ where: { id: usuario_id }, data: { instalacion_asignada_id: instalacion_id } })] : []),
+  ];
+  const resultado = await prisma.$transaction([...previas, ...operaciones]);
+  const creados = resultado.slice(previas.length);
 
   try { getSocketIO().to([salaAdmin(empresaActual()), salaCentral(empresaActual())]).emit('admin:dashboard_update', { entity: 'turno' }); } catch (_) {}
 

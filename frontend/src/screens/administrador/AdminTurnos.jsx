@@ -82,12 +82,13 @@ function ModalPauta4x4({ onClose, onSuccess, guardias, instalaciones }) {
   ];
   const guardiaSel = guardias.find((x) => x.id === form.usuario_id);
   const instalacionHabitual = guardiaSel?.instalacion_asignada_id || "";
+  const asignables = new Set(instalaciones.filter((i) => i.estado === "activa" && !esCentroOperativo(i)).map((i) => i.id));
   const elegirGuardia = (g) => {
     setForm((f) => ({
       ...f,
       usuario_id: g.id,
       // Propone su instalación habitual; si ya había elegido otra a mano, se respeta.
-      instalacion_id: f.usuario_id === g.id ? f.instalacion_id : (g.instalacion_asignada_id || f.instalacion_id),
+      instalacion_id: f.usuario_id === g.id ? f.instalacion_id : (asignables.has(g.instalacion_asignada_id) ? g.instalacion_asignada_id : f.instalacion_id),
     }));
   };
 
@@ -244,14 +245,16 @@ function ModalPauta4x4({ onClose, onSuccess, guardias, instalaciones }) {
               value={form.instalacion_id}
               onChange={set("instalacion_id")}
               placeholder={guardiaSel ? "Seleccionar instalación..." : "Primero elige al guardia"}
-              options={instalaciones.map((i) => ({
-                value: i.id,
-                label: i.id === instalacionHabitual ? `${i.nombre} (habitual)` : i.nombre,
-              }))}
+              options={instalaciones
+                .filter((i) => i.estado === "activa" && !esCentroOperativo(i))
+                .map((i) => ({
+                  value: i.id,
+                  label: i.id === instalacionHabitual ? `${i.nombre} (habitual)` : i.nombre,
+                }))}
             />
             {guardiaSel && form.instalacion_id && instalacionHabitual && form.instalacion_id !== instalacionHabitual && (
               <div style={{ fontSize: 12, color: T.yellow, marginTop: -8, marginBottom: 14 }}>
-                Cambio de instalación: {guardiaSel.nombre} está asignado a {nombreInstalacion(instalacionHabitual)} y esta pauta será en {nombreInstalacion(form.instalacion_id)}.
+                Cambio de instalación: {guardiaSel.nombre} está asignado a {nombreInstalacion(instalacionHabitual)}. Al generar la pauta, su instalación asignada pasará a {nombreInstalacion(form.instalacion_id)}.
               </div>
             )}
 

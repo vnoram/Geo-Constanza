@@ -1,5 +1,6 @@
 jest.mock('../../config/database', () => ({ prisma: {
-  usuario: { findUnique: jest.fn() },
+  usuario: { findUnique: jest.fn(), update: jest.fn() },
+  instalacion: { findUnique: jest.fn() },
   turno: { count: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), findUniqueOrThrow: jest.fn(), create: jest.fn(), update: jest.fn() },
   asistencia: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), findUniqueOrThrow: jest.fn(), update: jest.fn() },
   solicitud: { findFirst: jest.fn(), findMany: jest.fn() },
@@ -36,6 +37,8 @@ beforeEach(() => {
   prisma.$executeRaw.mockResolvedValue(1);
   prisma.turno.findMany.mockResolvedValue([]);
   prisma.usuario.findUnique.mockResolvedValue({ instalacion_asignada_id: null });
+  prisma.usuario.update.mockResolvedValue({});
+  prisma.instalacion.findUnique.mockResolvedValue({ estado: 'activa', tipo_recinto: 'Industrial' });
   prisma.asistencia.findMany.mockResolvedValue([]);
   prisma.solicitud.findFirst.mockResolvedValue(null);
   prisma.solicitud.findMany.mockResolvedValue([]);
@@ -124,6 +127,7 @@ test('pauta 4x4 con reemplazar también borra lo programado de hoy en adelante d
 
 test('pauta 4x4 con reemplazar: borrado y creación van en la misma transacción', async () => {
   const borrado = { op: 'deleteMany' };
+  prisma.usuario.findUnique.mockResolvedValue({ instalacion_asignada_id: 'i' }); // sin cambio de instalación
   prisma.turno.deleteMany = jest.fn().mockReturnValue(borrado);
   prisma.turno.create.mockImplementation(({ data }) => ({ op: 'create', data }));
   prisma.$transaction.mockImplementation(async (ops) => ops.map((o) => (o === borrado ? { count: 3 } : { id: 'nuevo' })));
@@ -142,13 +146,6 @@ test('pauta 4x4: si la transacción falla, el borrado no queda aplicado fuera de
     .rejects.toThrow('falla al insertar');
   // deleteMany solo se construye y se entrega a $transaction; nunca se espera por separado
   expect(prisma.$transaction.mock.calls[0][0][0]).toEqual({ op: 'deleteMany' });
-});
-
-test('pauta 4x4 solo en la instalación asignada del guardia', async () => {
-  prisma.usuario.findUnique.mockResolvedValue({ instalacion_asignada_id: 'otra' });
-  await expect(turnos.crearPauta4x4({ usuario_id: 'u', instalacion_id: 'i', fecha_inicio: '2026-09-27', hora_inicio: '19:00', hora_fin: '07:00' }, 'admin'))
-    .rejects.toMatchObject({ statusCode: 400 });
-  expect(prisma.turno.create).not.toHaveBeenCalled();
 });
 
 test('entrada de respaldo: un GGSS sin pauta ni turno aprobado recibe 403', async () => {
@@ -434,4 +431,30 @@ test('turnos por reasignar: el supervisor solo ve sus instalaciones', async () =
   expect(prisma.turno.findMany.mock.calls[0][0].where).toMatchObject({ estado: 'programado', instalacion: { estado: 'inactivo' }, instalacion_id: { in: ['i'] } });
   await turnos.porReasignar({ id: 'a', rol: 'admin' });
   expect(prisma.turno.findMany.mock.calls[1][0].where).not.toHaveProperty('instalacion_id');
+});
+
+const PAUTA = { usuario_id: 'u', instalacion_id: 'i', fecha_inicio: '2026-09-27', hora_inicio: '19:00', hora_fin: '07:00' };
+
+test('la pauta no se puede generar en el centro operativo (es de la central de monitoreo)', async () => {
+  prisma.instalacion.findUnique.mockResolvedValue({ estado: 'activa', tipo_recinto: 'Centro operativo' });
+  await expect(turnos.crearPauta4x4(PAUTA, 'admin')).rejects.toMatchObject({ statusCode: 400, message: expect.stringMatching(/centro operativo/i) });
+  expect(prisma.turno.create).not.toHaveBeenCalled();
+});
+
+test('la pauta no se puede generar en una instalación inactiva', async () => {
+  prisma.instalacion.findUnique.mockResolvedValue({ estado: 'inactiva', tipo_recinto: 'Corporativo' });
+  await expect(turnos.crearPauta4x4(PAUTA, 'admin')).rejects.toMatchObject({ statusCode: 400, message: expect.stringMatching(/inactiva/i) });
+});
+
+test('una pauta en otra instalación pasa la asignación del guardia a la nueva', async () => {
+  prisma.usuario.findUnique.mockResolvedValue({ instalacion_asignada_id: 'vieja' });
+  const res = await turnos.crearPauta4x4(PAUTA, 'admin');
+  expect(res.creados).toBe(92);
+  expect(prisma.usuario.update).toHaveBeenCalledWith({ where: { id: 'u' }, data: { instalacion_asignada_id: 'i' } });
+});
+
+test('si la pauta es en su misma instalación asignada no se toca su asignación', async () => {
+  prisma.usuario.findUnique.mockResolvedValue({ instalacion_asignada_id: 'i' });
+  await turnos.crearPauta4x4(PAUTA, 'admin');
+  expect(prisma.usuario.update).not.toHaveBeenCalled();
 });
