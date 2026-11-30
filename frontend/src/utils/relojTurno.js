@@ -94,3 +94,15 @@ export function puntoAstrolabio(progreso, radio = 131) {
 export function arcoAstrolabio(desde, hasta, radio = 131) {
   return arcoReloj(1080 + 720 * desde, 1080 + 720 * hasta, radio);
 }
+
+/** Posición (0 = inicio del turno, 1 = fin) de una hora "HH:MM" del mismo turno.
+ * Una entrada anticipada queda en 0; si pasa de medianoche cuenta como del día siguiente. */
+export function progresoHora(intervalo, hora) {
+  const min = minutosHora(hora);
+  if (!intervalo || min === null) return null;
+  const { inicioMin, finMin } = intervalo;
+  const total = finMin - inicioMin;
+  let m = min;
+  if (m < inicioMin - 120) m += 1440;
+  return Math.max(0, Math.min(1.5, (m - inicioMin) / total));
+}

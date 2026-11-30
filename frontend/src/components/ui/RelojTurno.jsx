@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { T } from "../../theme/theme";
-import { arcoAstrolabio, estadoRelojTurno, intervaloRelojTurno, puntoAstrolabio, puntoReloj } from "../../utils/relojTurno";
+import { arcoAstrolabio, estadoRelojTurno, intervaloRelojTurno, progresoHora, puntoAstrolabio, puntoReloj } from "../../utils/relojTurno";
 import "./RelojTurno.css";
 
 const GRADUACIONES = Array.from({ length: 37 }, (_, i) => i); // 0°→90°→0°, una marca cada 5°
@@ -30,7 +30,7 @@ function Esfera({ accion, children }) {
 }
 
 /** Reloj informativo aislado del estado, las peticiones y los botones del marcaje. */
-export function RelojTurno({ turno, finalizado = false, accion = null }) {
+export function RelojTurno({ turno, finalizado = false, accion = null, marcaje = null }) {
   const [ahora, setAhora] = useState(() => new Date());
   const intervalo = useMemo(() => intervaloRelojTurno(turno), [turno]);
   useEffect(() => {
@@ -54,8 +54,12 @@ export function RelojTurno({ turno, finalizado = false, accion = null }) {
   if (!estado) return <div className="gc-reloj-turno__sin-horario">Horario no disponible</div>;
   const avance = estado.progreso + estado.progresoExceso;
   const punto = puntoAstrolabio(avance, 148);
-  const minutoActual = Number(estado.hora.split(":")[1]) || 0;
-  const anguloMin = minutoActual * 6;
+  // Aguja pequeña: recorre el atraso mientras no se marca y se queda en la hora de marca.
+  const entradaP = progresoHora(intervalo, marcaje?.hora_entrada);
+  const marcado = entradaP !== null;
+  const seguimiento = marcado ? entradaP : Math.min(estado.progreso, 1);
+  const atrasado = marcado ? (marcaje.minutos_retraso > 0 || marcaje.estado === "tardio") : estado.progreso > 0 && !finalizado;
+  const anguloMin = (1080 + 720 * seguimiento) / 4;
   const anguloLarga = (1080 + 720 * Math.min(avance, 1.5)) / 4;
   const R = 148; // pista de avance, por fuera del cuerpo
   const resumen = `Hora de Chile ${estado.hora}. Turno de ${turno.hora_inicio} a ${turno.hora_fin}${intervalo.finMin >= 1440 ? " del día siguiente" : ""}. ${estado.etiqueta}${estado.valor ? `: ${estado.valor}` : ""}.`;
@@ -95,7 +99,7 @@ export function RelojTurno({ turno, finalizado = false, accion = null }) {
             {ETIQUETAS.map(k => { const t = puntoAstrolabio(k / 36, 121); return <text key={k} x={t.x} y={t.y} textAnchor="middle" dominantBaseline="central" transform={`rotate(${(1080 + 720 * k / 36) / 4 % 360} ${t.x} ${t.y})`}>{grados(k)}</text>; })}
           </g>
           <path className="gc-reloj-turno__programado" d={arcoAstrolabio(0, 1, R)} />
-          <path className="gc-reloj-turno__transcurrido" d={arcoAstrolabio(0, estado.progreso, R)} />
+          {seguimiento > 0 && <path className={`gc-reloj-turno__seguimiento gc-reloj-turno__seguimiento--${atrasado ? "atraso" : "puntual"}`} d={arcoAstrolabio(0, seguimiento, R)} />}
           {estado.excedido && <path className="gc-reloj-turno__exceso" d={arcoAstrolabio(1, 1 + estado.progresoExceso, R)} />}
           <g className="gc-reloj-turno__extremos">
             <line x1="-4" y1="160" x2="12" y2="160" /><line x1="308" y1="160" x2="324" y2="160" />
@@ -103,9 +107,6 @@ export function RelojTurno({ turno, finalizado = false, accion = null }) {
             <text x="328" y="160" dominantBaseline="central">{turno.hora_fin}</text>
           </g>
           <circle className="gc-reloj-turno__ahora" cx={punto.x} cy={punto.y} r="6" />
-          <g className="gc-reloj-turno__aguja-fina" aria-hidden="true">
-            <g transform={`rotate(${anguloMin} 160 160)`} className="gc-reloj-turno__minutero"><line x1="160" y1="190" x2="160" y2="78" /></g>
-          </g>
           <g className="gc-reloj-turno__aguja-larga" aria-hidden="true">
             <g transform={`rotate(${anguloLarga} 160 160)`} className="gc-reloj-turno__alidada">
               {[0, 180].map(giro => (
@@ -119,6 +120,9 @@ export function RelojTurno({ turno, finalizado = false, accion = null }) {
                 </g>
               ))}
             </g>
+          </g>
+          <g className="gc-reloj-turno__aguja-fina" aria-hidden="true">
+            <g transform={`rotate(${anguloMin} 160 160)`} className="gc-reloj-turno__minutero"><line x1="160" y1="184" x2="160" y2="84" /><circle cx="160" cy="84" r="3.2" /></g>
           </g>
           <g className="gc-reloj-turno__eje" aria-hidden="true"><circle cx="160" cy="160" r="15" /><circle cx="160" cy="160" r="9" /><circle cx="160" cy="160" r="3.5" /></g>
           <g className="gc-reloj-turno__medallon" aria-hidden="true">
@@ -136,7 +140,7 @@ export function RelojTurno({ turno, finalizado = false, accion = null }) {
       {accion?.nota && <div className="gc-reloj-turno__nota" role="status">{accion.nota}</div>}
       <div className="gc-reloj-turno__leyenda" aria-hidden="true">
         <span><i className="gc-reloj-turno__clave--programado" />Horario</span>
-        <span><i className="gc-reloj-turno__clave--transcurrido" />Transcurrido</span>
+        {(marcado || seguimiento > 0) && <span><i className={atrasado ? "gc-reloj-turno__clave--atraso" : "gc-reloj-turno__clave--puntual"} />{atrasado ? "Atraso" : "Entrada a tiempo"}</span>}
         {estado.excedido && <span><i className="gc-reloj-turno__clave--exceso" />Excedido</span>}
       </div>
     </div>

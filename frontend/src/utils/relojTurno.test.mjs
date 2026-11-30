@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { arcoAstrolabio, puntoAstrolabio, arcoReloj, estadoRelojTurno, intervaloRelojTurno, puntoReloj } from "./relojTurno.js";
+import { progresoHora, arcoAstrolabio, puntoAstrolabio, arcoReloj, estadoRelojTurno, intervaloRelojTurno, puntoReloj } from "./relojTurno.js";
 
 import { geocercaDelMarcaje } from "./geocercaMarcaje.js";
 
@@ -119,4 +119,14 @@ test("la geocerca solo dice En zona cuando lo verifica el servidor", () => {
   assert.equal(geocercaDelMarcaje({ ...m, verificacion: "por_revisar", revision: "aprobado" }).estado, "Autorizado");
   assert.equal(geocercaDelMarcaje({ ...m, verificacion: "verificado", revision: "rechazado" }).estado, "No validada");
   assert.equal(geocercaDelMarcaje(m).estado, "Sin información");
+});
+
+test("progresoHora ubica la hora de marca dentro del turno, incluso pasada la medianoche", () => {
+  assert.equal(progresoHora(noche, "19:00"), 0);
+  assert.equal(progresoHora(noche, "18:50"), 0);
+  assert.equal(progresoHora(noche, "19:30"), 0.5 / 12);
+  assert.equal(progresoHora(noche, "01:00"), 0.5);
+  assert.equal(progresoHora(noche, "07:00"), 1);
+  assert.equal(progresoHora(noche, "x"), null);
+  assert.equal(progresoHora(null, "19:00"), null);
 });

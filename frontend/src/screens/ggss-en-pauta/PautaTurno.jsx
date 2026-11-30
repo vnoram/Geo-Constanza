@@ -386,7 +386,7 @@ export function PautaTurno({ user }) {
                   </div>
                 </div>
               </div>
-              <RelojTurno turno={turno} finalizado={yaSalio} accion={yaSalio ? null : {
+              <RelojTurno turno={turno} finalizado={yaSalio} marcaje={marcaje} accion={yaSalio ? null : {
                 etiqueta: "Marcar", subetiqueta: yaEntro ? "salida" : "entrada",
                 onClick: yaEntro ? marcarSalida : marcarEntrada, cargando: loadingMarcaje,
                 aria: yaEntro ? "Marcar salida" : "Marcar entrada",
