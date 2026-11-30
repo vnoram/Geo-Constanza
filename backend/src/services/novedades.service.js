@@ -73,6 +73,8 @@ const listar = async (query, user) => {
 
     if (user.rol === ROLES.GGSS) {
       where.usuario_id = user.id;
+      // Lo que genera el sistema (sin marcar, marcajes) no es del guardia: lo ve como alerta, no como novedad.
+      if (!tipo) where.tipo = { notIn: priorizacion.TIPOS_AUTOMATICOS };
     } else if (user.rol === ROLES.SUPERVISOR) {
       const ids = await resolverInstalacionesSupervisor(user);
       if (instalacion_id && !ids.includes(instalacion_id)) {

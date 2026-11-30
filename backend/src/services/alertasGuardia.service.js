@@ -2,6 +2,8 @@
 // No hay tabla de notificaciones: cada alerta es un hecho reciente que le concierne al propio guardia.
 const { prisma } = require('../config/database');
 const { ahoraChile, sumarDias, aFechaDB, intervaloTurno } = require('../utils/fechaChile');
+const { TIPO_AUSENTE, TIPOS_AUTOMATICOS } = require('./priorizacion.service');
+const { ESTADO_NOVEDAD } = require('../constants/estados');
 
 const VENTANA_DIAS = 7;
 const HORAS_AVISO_TURNO = 36;
@@ -11,8 +13,18 @@ const FRASE_NOVEDAD = { en_atencion: 'está en atención', resuelta: 'fue resuel
 const NIVEL_NOVEDAD = { en_atencion: 'info', resuelta: 'ok', escalada: 'warning' };
 
 /** Convierte los hechos en alertas ordenadas (primero el turno próximo, luego lo más reciente). */
-function construirAlertas({ turnos = [], novedades = [], solicitudes = [], marcajes = [], ahora = new Date() }) {
+function construirAlertas({ turnos = [], novedades = [], solicitudes = [], marcajes = [], sinMarcar = [], ahora = new Date() }) {
   const alertas = [];
+
+  // El sistema detectó que el turno comenzó y no hay entrada: para el guardia es un aviso, no una novedad.
+  for (const n of sinMarcar) {
+    alertas.push({
+      id: `sinmarcar-${n.id}`, tipo: 'sinmarcar', nivel: 'warning',
+      titulo: 'Aún no marcas tu entrada',
+      detalle: `${n.instalacion?.nombre || 'Tu instalación'} · tu turno comenzó a las ${n.turno?.hora_inicio ?? '—'}. Marca desde Mi Turno.`,
+      fecha: n.created_at.toISOString(),
+    });
+  }
 
   const proximo = turnos
     .map((t) => ({ t, ...intervaloTurno(t) }))
@@ -58,7 +70,8 @@ function construirAlertas({ turnos = [], novedades = [], solicitudes = [], marca
   }
 
   alertas.sort((a, b) => b.fecha.localeCompare(a.fecha));
-  const lista = [...alertas.filter((a) => a.tipo === 'turno'), ...alertas.filter((a) => a.tipo !== 'turno')];
+  const primeras = ['sinmarcar', 'turno'];
+  const lista = [...primeras.flatMap((t) => alertas.filter((a) => a.tipo === t)), ...alertas.filter((a) => !primeras.includes(a.tipo))];
   return lista.slice(0, MAX_ALERTAS);
 }
 
@@ -67,13 +80,13 @@ async function listarMias(user, ahora = new Date()) {
   const hoy = ahoraChile(ahora).fecha;
   const desde = new Date(ahora.getTime() - VENTANA_DIAS * 86400000);
   const base = { empresa_id: user.empresaId, usuario_id: user.id };
-  const [turnos, novedades, solicitudes, marcajes] = await Promise.all([
+  const [turnos, novedades, solicitudes, marcajes, sinMarcar] = await Promise.all([
     prisma.turno.findMany({
       where: { ...base, estado: { not: 'cancelado' }, fecha: { gte: aFechaDB(sumarDias(hoy, -1)), lte: aFechaDB(sumarDias(hoy, 2)) } },
       include: { instalacion: { select: { nombre: true } } },
     }),
     prisma.novedad.findMany({
-      where: { ...base, estado: { not: 'abierta' }, OR: [{ fecha_atencion: { gte: desde } }, { created_at: { gte: desde } }] },
+      where: { ...base, estado: { not: 'abierta' }, tipo: { notIn: TIPOS_AUTOMATICOS }, OR: [{ fecha_atencion: { gte: desde } }, { created_at: { gte: desde } }] },
       include: { responsable: { select: { nombre: true } } }, orderBy: { created_at: 'desc' }, take: 20,
     }),
     prisma.solicitud.findMany({
@@ -84,8 +97,13 @@ async function listarMias(user, ahora = new Date()) {
       where: { ...base, revision_estado: { in: ['aprobado', 'rechazado'] }, hora_entrada: { gte: desde } },
       orderBy: { hora_entrada: 'desc' }, take: 20,
     }),
+    prisma.novedad.findMany({
+      where: { ...base, tipo: TIPO_AUSENTE, estado: { not: ESTADO_NOVEDAD.RESUELTA } },
+      include: { instalacion: { select: { nombre: true } }, turno: { select: { hora_inicio: true } } },
+      orderBy: { created_at: 'desc' }, take: 3,
+    }),
   ]);
-  return construirAlertas({ turnos, novedades, solicitudes, marcajes, ahora });
+  return construirAlertas({ turnos, novedades, solicitudes, marcajes, sinMarcar, ahora });
 }
 
 module.exports = { construirAlertas, listarMias };

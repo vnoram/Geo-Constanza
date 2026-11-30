@@ -48,3 +48,22 @@ test('la consulta siempre va acotada a la empresa y al usuario del token', async
     expect(prisma[modelo].findMany.mock.calls[0][0].where).toMatchObject({ empresa_id: 'e1', usuario_id: 'g1' });
   }
 });
+
+test('"Guardia sin marcar" abierta aparece como alerta del guardia, primero y con aviso de marcar', () => {
+  const f = new Date('2026-11-22T22:30:00Z');
+  const r = construirAlertas({
+    ahora, turnos: [turno('t1', '2026-11-22', '19:00', '07:00')],
+    sinMarcar: [{ id: 'n9', created_at: f, instalacion: { nombre: 'Plaza Sur' }, turno: { hora_inicio: '19:00' } }],
+  });
+  expect(r.map((a) => a.id)).toEqual(['sinmarcar-n9', 'turno-t1']);
+  expect(r[0]).toMatchObject({ nivel: 'warning', titulo: 'Aún no marcas tu entrada', detalle: expect.stringContaining('19:00') });
+});
+
+test('las novedades automáticas no se consultan como novedades del guardia y la "sin marcar" abierta sí como alerta', async () => {
+  prisma.turno.findMany.mockResolvedValue([]); prisma.novedad.findMany.mockResolvedValue([]);
+  prisma.solicitud.findMany.mockResolvedValue([]); prisma.asistencia.findMany.mockResolvedValue([]);
+  await listarMias({ id: 'u1', empresaId: 'e1' }, ahora);
+  const consultas = prisma.novedad.findMany.mock.calls.map((c) => c[0].where);
+  expect(consultas.some((w) => w.tipo?.notIn?.includes('Guardia sin marcar'))).toBe(true);
+  expect(consultas.some((w) => w.tipo === 'Guardia sin marcar' && w.estado.not === 'resuelta')).toBe(true);
+});
