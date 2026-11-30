@@ -268,6 +268,16 @@ export function AdminUsuarios() {
     });
   };
 
+  const reactivar = async (id) => {
+    setDesactivando(id);
+    try {
+      await api.put(`/usuarios/${id}`, { estado: "activo" });
+      setUsuarios((prev) => prev.map((u) => u.id === id ? { ...u, estado: "activo" } : u));
+    } finally {
+      setDesactivando(null);
+    }
+  };
+
   const [confirmandoDesactivar, setConfirmandoDesactivar] = useState(null);
   const handleDesactivar = (id) => setConfirmandoDesactivar(id);
   const desactivarConfirmado = async () => {
@@ -392,6 +402,9 @@ export function AdminUsuarios() {
                           <Btn variant="outline" onClick={() => abrirEditar(u)} style={{ minHeight: 32, fontSize: 12 }}>Editar</Btn>
                           {u.estado === "activo" && (
                             <Btn variant="outline" onClick={() => handleDesactivar(u.id)} disabled={desactivando === u.id} style={{ minHeight: 32, fontSize: 12 }}>Desactivar</Btn>
+                          )}
+                          {u.estado !== "activo" && (
+                            <Btn variant="outline" onClick={() => reactivar(u.id)} disabled={desactivando === u.id} style={{ minHeight: 32, fontSize: 12 }}>Reactivar</Btn>
                           )}
                         </td>
                       </tr>
