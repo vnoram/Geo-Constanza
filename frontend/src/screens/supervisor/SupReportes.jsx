@@ -40,7 +40,7 @@ async function cargarLibsPDF() {
 }
 
 // ─── GENERADOR PDF OS-10 ─────────────────────────────────────────
-async function generarPDFOS10({ asistencias, novedades, rondas = [], instNombre, fechaInicio, fechaFin, autorNombre }) {
+async function generarPDFOS10({ vista = "asistencia", asistencias = [], novedades = [], rondas = [], instNombre, fechaInicio, fechaFin, autorNombre }) {
   const JsPDF = await cargarLibsPDF();
   const doc   = new JsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const PW    = doc.internal.pageSize.getWidth();
@@ -67,7 +67,8 @@ async function generarPDFOS10({ asistencias, novedades, rondas = [], instNombre,
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
   doc.setTextColor(228, 234, 242);
-  doc.text("REPORTE OS-10  ·  REGISTRO DE OPERACIONES Y ASISTENCIA", 14, 49);
+  const TITULO_VISTA = { asistencia: "REGISTRO DE ASISTENCIA", novedades: "NOVEDADES E INCIDENCIAS", rondas: "LIBRO DE RONDAS" };
+  doc.text(`REPORTE OS-10  ·  ${TITULO_VISTA[vista] || TITULO_VISTA.asistencia}`, 14, 49);
 
   // ── Metadatos del reporte ─────────────────────────────────────
   const hoy = new Date().toLocaleString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: ZONA_CHILE });
@@ -85,16 +86,18 @@ async function generarPDFOS10({ asistencias, novedades, rondas = [], instNombre,
   campo("Período:",        `${fechaInicio || "—"} al ${fechaFin || "—"}`);
   campo("Generado:",       hoy);
   campo("Responsable:",    autorNombre    || "Sistema Geo Constanza");
-  campo("N° Registros:",   `${asistencias.length} asistencias · ${novedades.length} novedades · ${rondas.length} registros de ronda`);
+  const cuenta = { asistencia: [asistencias.length, "asistencias"], novedades: [novedades.length, "novedades"], rondas: [rondas.length, "registros de ronda"] }[vista] || [0, "registros"];
+  campo("N° Registros:",   `${cuenta[0]} ${cuenta[1]}`);
 
   // ── Sección 1: Asistencia ─────────────────────────────────────
+  if (vista === "asistencia") {
   y += 4;
   doc.setFillColor(13, 26, 45);
   doc.rect(0, y, PW, 8, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(0, 229, 176);
-  doc.text("1.  REGISTRO DE ASISTENCIA", 14, y + 5.5);
+  doc.text("REGISTRO DE ASISTENCIA", 14, y + 5.5);
   y += 12;
 
   if (asistencias.length === 0) {
@@ -133,18 +136,20 @@ async function generarPDFOS10({ asistencias, novedades, rondas = [], instNombre,
     });
     y = doc.lastAutoTable.finalY + 8;
   }
+  }
 
   // ── Sección 2: Novedades ──────────────────────────────────────
   const URGENCIA_LABEL = { rojo: "CRÍTICO", amarillo: "MEDIO", verde: "BAJO" };
 
-  if (y > 230) doc.addPage();
+  if (vista === "novedades") {
+  y += 4;
 
   doc.setFillColor(13, 26, 45);
   doc.rect(0, y, PW, 8, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(0, 229, 176);
-  doc.text("2.  NOVEDADES E INCIDENCIAS DEL PERÍODO", 14, y + 5.5);
+  doc.text("NOVEDADES E INCIDENCIAS DEL PERÍODO", 14, y + 5.5);
   y += 12;
 
   if (novedades.length === 0) {
@@ -192,15 +197,17 @@ async function generarPDFOS10({ asistencias, novedades, rondas = [], instNombre,
     });
     y = doc.lastAutoTable.finalY + 8;
   }
+  }
 
   // ── Sección 3: Libro de rondas (rutina; informativo, sin destacar) ──
-  if (y > 230) { doc.addPage(); y = 20; }
+  if (vista === "rondas") {
+  y += 4;
   doc.setFillColor(40, 52, 70);
   doc.rect(0, y, PW, 8, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(190, 200, 215);
-  doc.text("3.  LIBRO DE RONDAS Y REGISTROS DE RUTINA", 14, y + 5.5);
+  doc.text("LIBRO DE RONDAS Y REGISTROS DE RUTINA", 14, y + 5.5);
   y += 12;
 
   if (rondas.length === 0) {
@@ -226,6 +233,7 @@ async function generarPDFOS10({ asistencias, novedades, rondas = [], instNombre,
       tableLineColor: [215, 225, 235], tableLineWidth: 0.2,
     });
   }
+  }
 
   // ── Pie de página en todas las páginas ───────────────────────
   const totalPags = doc.internal.getNumberOfPages();
@@ -242,7 +250,7 @@ async function generarPDFOS10({ asistencias, novedades, rondas = [], instNombre,
   }
 
   // ── Descargar ─────────────────────────────────────────────────
-  const nombre = `OS10_${(instNombre || "General").replace(/\s+/g, "_")}_${fechaInicio || "Sin_Fecha"}.pdf`;
+  const nombre = `OS10_${vista}_${(instNombre || "General").replace(/\s+/g, "_")}_${fechaInicio || "Sin_Fecha"}.pdf`;
   doc.save(nombre);
 }
 
@@ -460,20 +468,21 @@ export function SupReportes() {
   const exportarPDF = async () => {
     setExportando(true); setError("");
     try {
-      // Asegurarse de tener ambos datasets
-      const [resA, resN, resR] = await Promise.all([
-        fetch(`${API_BASE}/reportes/asistencia?${buildQS()}`,  { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API_BASE}/reportes/incidentes?${buildQS()}&categoria=incidencias`,  { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API_BASE}/reportes/incidentes?${buildQS()}&categoria=rutina`,       { headers: { Authorization: `Bearer ${token}` } }),
-      ]);
-      const [asistencias, novedades, rondas] = await Promise.all([resA.json(), resN.json(), resR.json()]);
+      // Solo el conjunto de datos de la pestaña activa
+      const extra = vistaActiva === "novedades" ? "&categoria=incidencias" : vistaActiva === "rondas" ? "&categoria=rutina" : "";
+      const endpoint = vistaActiva === "asistencia" ? "asistencia" : "incidentes";
+      const res = await fetch(`${API_BASE}/reportes/${endpoint}?${buildQS()}${extra}`, { headers: { Authorization: `Bearer ${token}` } });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Error al consultar");
+      const lista = Array.isArray(json) ? json : [];
 
       const instNombre = instalaciones.find((i) => i.id === instalacionId)?.nombre || "";
 
       await generarPDFOS10({
-        asistencias: Array.isArray(asistencias) ? asistencias : [],
-        novedades:   Array.isArray(novedades)   ? novedades   : [],
-        rondas:      Array.isArray(rondas)      ? rondas      : [],
+        vista: vistaActiva,
+        asistencias: vistaActiva === "asistencia" ? lista : [],
+        novedades:   vistaActiva === "novedades"  ? lista : [],
+        rondas:      vistaActiva === "rondas"     ? lista : [],
         instNombre,
         fechaInicio,
         fechaFin,
