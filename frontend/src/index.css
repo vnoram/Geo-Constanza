@@ -1467,15 +1467,6 @@ span[style*='text-transform: uppercase'] { display: inline-block; }
   .app-shell__main--operativo { max-width: min(1480px, 100%); }
 }
 
-@media (min-width: 1800px) {
-  /* Al ampliar el contenido, la ficha ya no cabe fuera del mapa junto al menú. */
-  .app-shell__main--operativo .g9-mapa-layout .admin-map-ficha {
-    position: static;
-    width: 300px;
-    flex: 0 0 300px;
-  }
-}
-
 /* Perfil de usuario: avatar con aro de radar y tarjetas de estado */
 .perfil { position: relative; width: 100%; max-width: 440px; max-height: 90dvh; overflow-y: auto; outline: none; padding: 24px; border-radius: 14px;
   background: linear-gradient(160deg, rgba(16, 46, 40, 0.94), rgba(13, 40, 35, 0.94)); border: 1px solid rgba(62, 154, 114, 0.35); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); }

@@ -61,24 +61,18 @@
   line-height: 1.6;
 }
 
-/* Ficha de la instalación seleccionada (fuera del mapa). Por defecto va antes de la leyenda; con pantalla
-   ancha usa el espacio libre a la izquierda de la leyenda, entre el menú y el contenido. */
-.g9-mapa-layout .admin-map-ficha {
-  flex: 0 0 300px;
+/* Mapa en vivo: columna lateral fija (ficha + leyenda) y el mapa al lado. Igual en todos los navegadores;
+   por debajo de 1100 px se apila (ficha, leyenda y mapa). */
+.g9-mapa-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.g9-mapa-lateral { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.g9-mapa-lateral .admin-map-ficha { flex: none; width: 100%; }
+.g9-mapa-lateral .admin-map-legend { flex: none !important; width: 100%; box-sizing: border-box; }
+@media (min-width: 1100px) {
+  .g9-mapa-layout { grid-template-columns: 300px minmax(0, 1fr); }
 }
-
-@media (min-width: 1800px) {
-  .g9-mapa-layout {
-    position: relative;
-  }
-
-  .g9-mapa-layout .admin-map-ficha {
-    position: absolute;
-    top: 0;
-    right: calc(100% + 12px);
-    width: 300px;
-    flex: none;
-  }
+@media (max-width: 1099px) {
+  .g9-mapa-lateral .admin-map-legend { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 14px !important; }
+  .g9-mapa-lateral .admin-map-legend > div { grid-column: 1 / -1; }
 }
 
 @media (max-width: 420px) {

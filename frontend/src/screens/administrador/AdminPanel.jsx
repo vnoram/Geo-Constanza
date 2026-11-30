@@ -151,14 +151,15 @@ const MapaInstalaciones = memo(function MapaInstalaciones({ token, ultimaUbicaci
   }, [ultimaUbicacion]);
 
   return (
-    <div className="g9-mapa-layout" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start", marginBottom: 20 }}>
-      {/* Ficha de la instalación elegida: en pantalla ancha ocupa el espacio libre a la izquierda de la leyenda */}
+    <div className="g9-mapa-layout" style={{ marginBottom: 20 }}>
+      {/* Columna lateral fija (ficha + leyenda) y mapa al lado; en pantallas angostas todo se apila. Sin saltos según el navegador. */}
+      <div className="g9-mapa-lateral">
       {sel && (
         <div className="admin-map-ficha">
           <PanelInstalacion inst={sel.inst} color={sel.col} token={token} onCerrar={() => setSel(null)} onAbrirNovedad={onAbrirNovedad} />
         </div>
       )}
-      {/* Leyenda a la izquierda, ordenada por prioridad */}
+      {/* Leyenda, ordenada por prioridad */}
       <div className="admin-map-legend" style={{
         flex: "0 0 150px", display: "flex", flexDirection: "column", gap: 7, fontSize: 12, color: T.textSec,
         background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: 8, padding: "10px 12px",
@@ -175,7 +176,8 @@ const MapaInstalaciones = memo(function MapaInstalaciones({ token, ultimaUbicaci
         <span><span style={{ color: COLORES_ANILLO.amarillo }}>◯</span> Media</span>
         <span><span style={{ color: COLORES_ANILLO.sinmarcar }}>◌</span> GGSS sin marcar</span>
       </div>
-      <div style={{ position: "relative", flex: "1 1 500px", minWidth: 0 }}>
+      </div>
+      <div style={{ position: "relative", minWidth: 0 }}>
         {cargando && (
           <div className="g9-mapa-carga"><Esqueleto filas={1} alto={240} /></div>
         )}
