@@ -126,8 +126,8 @@
 
 /* Astrolabio de Mi turno; las demás pantallas de guardia conservan su ancho. */
 .app-shell__main--guardia:has(.pauta-turno__astrolabio) { max-width: 1040px; }
-.pauta-turno__esfera { display: grid; grid-template-columns: minmax(0, 1fr) 400px; align-items: center; gap: 28px; }
-.pauta-turno__astrolabio .pauta-turno__resumen { background: var(--gc-card); border: 1px solid var(--gc-line); border-radius: var(--gc-radius); padding: 28px; margin-bottom: 16px; }
+.pauta-turno__esfera { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: center; gap: 28px; }
+.pauta-turno__astrolabio .pauta-turno__resumen { background: var(--gc-card); border: 1px solid var(--gc-line); border-radius: var(--gc-radius); padding: 20px 24px; margin-bottom: 12px; }
 .pauta-turno__datos { min-width: 0; }
 .pauta-turno__instalacion { margin: 18px 0 12px; color: var(--gc-text); font-size: clamp(22px, 2.3vw, 30px); }
 .pauta-turno__franja { display: flex; align-items: center; gap: 7px; font-weight: 600; }

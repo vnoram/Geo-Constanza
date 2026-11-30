@@ -1,11 +1,26 @@
-.gc-reloj-turno { width: 400px; max-width: 100%; min-width: 0; color: var(--gc-text); }
-.gc-reloj-turno__esfera { position: relative; aspect-ratio: 404 / 400; }
+.gc-reloj-turno { width: 340px; max-width: 100%; min-width: 0; color: var(--gc-text); }
+.gc-reloj-turno__esfera { position: relative; aspect-ratio: 404 / 345; }
+button.gc-reloj-turno__esfera { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+button.gc-reloj-turno__esfera:focus-visible { outline: 2px solid var(--gc-focus-text, #B39BE0); outline-offset: 4px; }
+button.gc-reloj-turno__esfera:disabled { cursor: progress; }
+.gc-reloj-turno__marcable:not(:disabled):hover .gc-reloj-turno__medallon circle { stroke: var(--gc-ok); }
 .gc-reloj-turno__svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .gc-reloj-turno__svg :is(circle, path) { fill: none; }
 .gc-reloj-turno__estructura { stroke: var(--gc-text-2); stroke-width: .8; opacity: .7; }
 .gc-reloj-turno__rete { stroke: var(--gc-text-2); stroke-width: .6; opacity: .12; }
 .gc-reloj-turno__svg .gc-reloj-turno__estrellas path { fill: var(--gc-text); opacity: .45; }
-.gc-reloj-turno__alidada { stroke: var(--gc-text-2); stroke-width: 2; opacity: .55; stroke-linecap: round; }
+.gc-reloj-turno__alidada { stroke: var(--gc-text); stroke-width: 3; opacity: .8; stroke-linecap: round; }
+.gc-reloj-turno__minutero { stroke: var(--gc-text-2); stroke-width: 1.6; opacity: .85; stroke-linecap: round; }
+.gc-reloj-turno__svg .gc-reloj-turno__eje circle { fill: var(--gc-card); stroke: var(--gc-text); stroke-width: 1.5; }
+.gc-reloj-turno__svg .gc-reloj-turno__medallon circle { fill: var(--gc-card); stroke: var(--gc-text-2); stroke-width: 1; transition: stroke .2s; }
+.gc-reloj-turno__svg .gc-reloj-turno__medallon circle:first-child { fill: rgba(62,154,114,.14); stroke: var(--gc-ok); stroke-width: 1.5; }
+.gc-reloj-turno__medallon text { fill: var(--gc-text); font: 600 15px var(--font-ui, sans-serif); }
+.gc-reloj-turno__medallon .gc-reloj-turno__medallon-sub { font: 11px var(--font-ui, sans-serif); fill: var(--gc-text-2); }
+.gc-reloj-turno__aguja-larga, .gc-reloj-turno__aguja-fina { transform-origin: 160px 160px; }
+.gc-reloj-turno[data-cargando] .gc-reloj-turno__aguja-larga { animation: gc-aguja-giro 1.8s linear infinite; }
+.gc-reloj-turno[data-cargando] .gc-reloj-turno__aguja-fina { animation: gc-aguja-giro .9s linear infinite reverse; }
+@keyframes gc-aguja-giro { to { transform: rotate(360deg); } }
+.gc-reloj-turno__nota { text-align: center; margin-top: 8px; color: var(--gc-text-2); font-size: 13px; }
 .gc-reloj-turno__escala text { fill: var(--gc-text-2); font: 12px var(--font-mono); }
 .gc-reloj-turno__programado { stroke: var(--gc-reloj-programado); stroke-opacity: .65; stroke-width: 6; }
 .gc-reloj-turno__transcurrido { stroke: var(--gc-ok); stroke-width: 6; }
@@ -14,9 +29,9 @@
 .gc-reloj-turno__extremos text { fill: var(--gc-text); font: 16px var(--font-mono); }
 .gc-reloj-turno__svg .gc-reloj-turno__ahora { fill: var(--gc-text); }
 .gc-reloj-turno[data-fase="excedido"] .gc-reloj-turno__svg .gc-reloj-turno__ahora { fill: var(--gc-alert); }
-.gc-reloj-turno__centro { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; transform: translateY(-20px); pointer-events: none; }
-.gc-reloj-turno__centro span { color: var(--gc-text-2); font-size: 13px; }
-.gc-reloj-turno__centro strong { font: 500 clamp(30px, 3.5vw, 46px)/1.2 var(--font-mono); font-variant-numeric: tabular-nums; }
+.gc-reloj-turno__centro { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; transform: translateY(-36px); pointer-events: none; }
+.gc-reloj-turno__centro span { display: none; }
+.gc-reloj-turno__centro strong { font: 500 clamp(28px, 3vw, 38px)/1.2 var(--font-mono); font-variant-numeric: tabular-nums; }
 .gc-reloj-turno__contador { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; margin-top: 0; }
 .gc-reloj-turno__contador span { color: var(--gc-text-2); font-size: 16px; }
 .gc-reloj-turno__contador strong { font: 500 20px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }

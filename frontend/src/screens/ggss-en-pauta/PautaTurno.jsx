@@ -386,7 +386,13 @@ export function PautaTurno({ user }) {
                   </div>
                 </div>
               </div>
-              <RelojTurno turno={turno} finalizado={yaSalio} />
+              <RelojTurno turno={turno} finalizado={yaSalio} accion={yaSalio ? null : {
+                etiqueta: "Marcar", subetiqueta: yaEntro ? "salida" : "entrada",
+                onClick: yaEntro ? marcarSalida : marcarEntrada, cargando: loadingMarcaje,
+                aria: yaEntro ? "Marcar salida" : "Marcar entrada",
+                nota: loadingMarcaje ? (lecturaVivo === null ? "Buscando tu ubicación…" : `Afinando ubicación · ±${lecturaVivo} m`)
+                  : precisionGps !== null ? `Toca el astrolabio para marcar · ±${precisionGps} m` : "Toca el astrolabio para marcar",
+              }} />
             </div>
             <footer className="pauta-turno__registros">
               <div><span>Entrada</span><strong>{marcaje?.hora_entrada || "Pendiente"}</strong></div>
@@ -486,31 +492,6 @@ export function PautaTurno({ user }) {
               borderRadius: T.radius, padding: 14, marginBottom: 12, fontSize: 12, color: T.red,
             }}>
               {error}
-            </div>
-          )}
-
-          {/* Zona de acción */}
-          {!yaSalio && (
-            <div className="pauta-turno__accion" style={{
-              background: T.bgCard, border: `1px dashed ${T.border}`,
-              borderRadius: T.radius, padding: 16, textAlign: "center",
-            }}>
-              <div style={{ fontSize: 12, color: T.textMut, marginBottom: 10 }}>
-                {!yaEntro
-                  ? "Captura tu GPS y registra la entrada"
-                  : "Turno en curso — registra tu salida al finalizar"}
-              </div>
-
-              {precisionGps !== null && (
-                <div style={{ fontSize: 12, color: T.textSec, marginBottom: 10 }}>
-                  Precisión de tu ubicación: ±{precisionGps} m
-                </div>
-              )}
-              <Btn onClick={yaEntro ? marcarSalida : marcarEntrada} loading={loadingMarcaje} full
-                textoCarga={lecturaVivo === null ? "Buscando tu ubicación…" : `Afinando ubicación · ±${lecturaVivo} m`}
-                style={{ minHeight: 48, fontSize: 14, fontWeight: 700 }}>
-                {yaEntro ? "Marcar Salida" : "Marcar Entrada"}
-              </Btn>
             </div>
           )}
 
