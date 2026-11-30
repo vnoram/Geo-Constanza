@@ -3,7 +3,9 @@ import { T } from "../../theme/theme";
 import { arcoAstrolabio, estadoRelojTurno, intervaloRelojTurno, puntoAstrolabio, puntoReloj } from "../../utils/relojTurno";
 import "./RelojTurno.css";
 
-const GRADUACIONES = Array.from({ length: 72 }, (_, i) => i);
+const GRADUACIONES = Array.from({ length: 49 }, (_, i) => i);
+const CUARTOS = [0.25, 0.5, 0.75];
+const fmtHora = (min) => { const m = Math.round(min) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
 const ESTRELLAS = [[92, 104], [228, 104], [78, 218], [242, 218], [160, 262]];
 
 /** Reloj informativo aislado del estado, las peticiones y los botones del marcaje. */
@@ -31,6 +33,8 @@ export function RelojTurno({ turno, finalizado = false }) {
   if (!estado) return <div className="gc-reloj-turno__sin-horario">Horario no disponible</div>;
   const avance = estado.progreso + estado.progresoExceso;
   const punto = puntoAstrolabio(avance);
+  const mira = puntoAstrolabio(Math.min(avance, 1.5), 124);
+  const cola = puntoReloj(1080 + 720 * Math.min(avance, 1.5) + 720, 48);
   const resumen = `Hora de Chile ${estado.hora}. Turno de ${turno.hora_inicio} a ${turno.hora_fin}${intervalo.finMin >= 1440 ? " del día siguiente" : ""}. ${estado.etiqueta}${estado.valor ? `: ${estado.valor}` : ""}.`;
   return (
     <div className="gc-reloj-turno" data-fase={estado.fase} style={{ "--gc-reloj-programado": T.focusText }}>
@@ -42,8 +46,9 @@ export function RelojTurno({ turno, finalizado = false }) {
             <circle cx="160" cy="160" r="142" />
             <circle cx="160" cy="160" r="137" />
             {GRADUACIONES.map(i => {
-              const a = puntoReloj(i * 20, i % 6 === 0 ? 133 : 136);
-              const b = puntoReloj(i * 20, 140);
+              const mayor = i % 12 === 0 ? 2 : i % 4 === 0 ? 1 : 0;
+              const a = puntoReloj(1080 + 720 * i / 48, 136 - mayor * 3);
+              const b = puntoReloj(1080 + 720 * i / 48, 141);
               return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
             })}
           </g>
@@ -57,12 +62,15 @@ export function RelojTurno({ turno, finalizado = false }) {
             {ESTRELLAS.map(([x, y]) => <path key={`${x}-${y}`} d={`M${x} ${y - 4}L${x + 1} ${y - 1}L${x + 4} ${y}L${x + 1} ${y + 1}L${x} ${y + 4}L${x - 1} ${y + 1}L${x - 4} ${y}L${x - 1} ${y - 1}Z`} />)}
           </g>
           <g className="gc-reloj-turno__alidada" aria-hidden="true">
-            <path d="M92 190H228" />
-            <circle cx="160" cy="190" r="7" /><circle cx="160" cy="190" r="3" />
+            <line x1={cola.x} y1={cola.y} x2={mira.x} y2={mira.y} />
+            <circle cx="160" cy="160" r="7" /><circle cx="160" cy="160" r="3" />
           </g>
           <path className="gc-reloj-turno__programado" d={arcoAstrolabio(0, 1)} />
           <path className="gc-reloj-turno__transcurrido" d={arcoAstrolabio(0, estado.progreso)} />
           {estado.excedido && <path className="gc-reloj-turno__exceso" d={arcoAstrolabio(1, 1 + estado.progresoExceso)} />}
+          <g className="gc-reloj-turno__escala" aria-hidden="true">
+            {CUARTOS.map(q => { const t = puntoAstrolabio(q, 116); return <text key={q} x={t.x} y={t.y} textAnchor="middle" dominantBaseline="central">{fmtHora(intervalo.inicioMin + (intervalo.finMin - intervalo.inicioMin) * q)}</text>; })}
+          </g>
           <g className="gc-reloj-turno__extremos">
             <line x1="13" y1="160" x2="29" y2="160" /><line x1="291" y1="160" x2="307" y2="160" />
             <text x="9" y="160" textAnchor="end" dominantBaseline="central">{turno.hora_inicio}</text>

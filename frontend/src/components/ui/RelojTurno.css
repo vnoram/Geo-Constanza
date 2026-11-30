@@ -5,7 +5,8 @@
 .gc-reloj-turno__estructura { stroke: var(--gc-text-2); stroke-width: .8; opacity: .7; }
 .gc-reloj-turno__rete { stroke: var(--gc-text-2); stroke-width: .6; opacity: .12; }
 .gc-reloj-turno__svg .gc-reloj-turno__estrellas path { fill: var(--gc-text); opacity: .45; }
-.gc-reloj-turno__alidada { stroke: var(--gc-text-2); stroke-width: 1; opacity: .4; }
+.gc-reloj-turno__alidada { stroke: var(--gc-text-2); stroke-width: 2; opacity: .55; stroke-linecap: round; }
+.gc-reloj-turno__escala text { fill: var(--gc-text-2); font: 12px var(--font-mono); }
 .gc-reloj-turno__programado { stroke: var(--gc-reloj-programado); stroke-opacity: .65; stroke-width: 6; }
 .gc-reloj-turno__transcurrido { stroke: var(--gc-ok); stroke-width: 6; }
 .gc-reloj-turno__exceso { stroke: var(--gc-alert); stroke-width: 6; }
