@@ -1,8 +1,11 @@
 import { T } from "../../theme/theme";
 import { Icon } from "./Icon";
+import { Selector } from "./Selector";
 
 /**
  * Buscador y filtros por estado de una lista, con contador en cada filtro.
+ * ESTÁNDAR de la app: el buscador ocupa el ancho y los filtros van en UN solo botón de icono
+ * (sliders) con menú desplegable; el botón se resalta cuando hay un filtro distinto del primero.
  *  - filtros: [{ id, etiqueta, n, alerta? }]; `alerta` pinta el filtro en ámbar cuando n > 0.
  * El filtrado en sí lo hace la pantalla: este componente solo muestra y avisa los cambios.
  */
@@ -13,15 +16,9 @@ export function BarraFiltros({ busqueda, onBusqueda, placeholder = "Buscar…", 
         <Icon name="search" size={15} color={T.textMut} />
         <input type="search" value={busqueda} onChange={(ev) => onBusqueda(ev.target.value)} placeholder={placeholder} aria-label={placeholder.replace(/…$/, "")} />
       </label>
-      <div className="gc-filtros" role="group" aria-label={etiquetaGrupo}>
-        {filtros.map((f) => (
-          <button key={f.id} type="button" aria-pressed={filtro === f.id}
-            className={`gc-filtro${filtro === f.id ? " gc-filtro--on" : ""}${f.alerta && f.n ? " gc-filtro--alerta" : ""}`}
-            onClick={() => onFiltro(f.id)}>
-            {f.alerta && f.n > 0 && <Icon name="triangle-alert" size={13} />}{f.etiqueta} · {f.n}
-          </button>
-        ))}
-      </div>
+      <Selector icono="sliders-vertical" resaltado={filtro !== filtros[0]?.id} etiqueta={etiquetaGrupo}
+        value={filtro} onChange={onFiltro}
+        opciones={filtros.map((f) => ({ valor: f.id, etiqueta: `${f.alerta && f.n > 0 ? "⚠ " : ""}${f.etiqueta} · ${f.n}` }))} />
     </div>
   );
 }
