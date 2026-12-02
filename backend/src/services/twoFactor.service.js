@@ -11,7 +11,7 @@ const { logger } = require('../config/logger');
 const { ROLES } = require('../constants/roles');
 const { cifrar, descifrar, hashSha256 } = require('../utils/cifrado');
 
-const ROLES_CON_2FA = [ROLES.SUPERVISOR, ROLES.ADMINISTRADOR];
+const ROLES_CON_2FA = [ROLES.SUPERVISOR, ROLES.ADMINISTRADOR, ROLES.SUPER_ADMIN];
 const MAX_INTENTOS = 5;
 const BLOQUEO_MINUTOS = 15;
 const TEMP_TOKEN_EXPIRA = '5m';
